@@ -22,12 +22,18 @@ Covers:
   t10 token for a deleted learner -> 401
   t11 token carries no profile data (sub/iat/exp only)
   t12 password stored as bcrypt hash, never in API responses
+
+Phase 10R.4A (secret hardening):
+  t13 configured AUTH_SECRET_KEY signs/verifies a real learner identity
+  t14 missing AUTH_SECRET_KEY outside dev/test -> AuthSecretError (fail closed)
+  t15 no hardcoded fallback secret anywhere in executable auth configuration
 """
 import json
 import os
 import sys
 import tempfile
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -41,6 +47,29 @@ import app.models  # noqa: E402,F401  (register all models on Base)
 from app.api import auth as auth_module  # noqa: E402
 
 _counter = {"n": 0}
+
+
+@contextmanager
+def _env(**overrides):
+    """Temporarily set/unset environment variables (Phase 10R.4A).
+
+    Keys whose value is None are REMOVED, so a test can prove the
+    fail-closed path with AUTH_SECRET_KEY genuinely absent.
+    """
+    saved = {k: os.environ.get(k) for k in overrides}
+    try:
+        for key, value in overrides.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        yield
+    finally:
+        for key, value in saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
 
 
 def _make_fresh_db():
@@ -60,7 +89,8 @@ def _make_fresh_db():
     return engine, TestingSession, Path(path)
 
 
-_original_get_db = None
+_NO_ORIGINAL = object()
+_original_get_db = _NO_ORIGINAL
 
 
 def _build_client_with_db(TestingSession):
@@ -70,7 +100,7 @@ def _build_client_with_db(TestingSession):
 
     from app.db.database import get_db
 
-    if _original_get_db is None:
+    if _original_get_db is _NO_ORIGINAL:
         _original_get_db = app.dependency_overrides.get(get_db)
 
     def _override():
@@ -86,13 +116,15 @@ def _build_client_with_db(TestingSession):
 
 def _restore_client_db():
     """Remove this module's get_db override so other test modules are unaffected."""
+    global _original_get_db
     from app.main import app
     from app.db.database import get_db
 
-    if _original_get_db is None:
+    if _original_get_db is _NO_ORIGINAL or _original_get_db is None:
         app.dependency_overrides.pop(get_db, None)
     else:
         app.dependency_overrides[get_db] = _original_get_db
+    _original_get_db = _NO_ORIGINAL
 
 
 def _register(client, name="Learner"):
@@ -187,7 +219,7 @@ def test_2_invalid_tokens_401():
         "expired": "Bearer " + jwt.encode(
             {"sub": str(lid),
              "exp": int((datetime.now(timezone.utc) - timedelta(hours=1)).timestamp())},
-            auth_module._AUTH_SECRET, algorithm="HS256"),
+            auth_module.resolve_auth_secret(), algorithm="HS256"),
         # missing Bearer scheme entirely
         "no-scheme": None,
     }
@@ -438,6 +470,110 @@ def test_12_password_hashed_never_exposed():
     engine.dispose()
     path.unlink(missing_ok=True)
     print("t12 bcrypt hash persisted, never in responses: PASS")
+
+
+def test_13_configured_secret_round_trips_identity():
+    """t13 — an explicitly configured secret signs and verifies a real identity."""
+    import jwt
+
+    configured = "test-only-" + uuid.uuid4().hex
+
+    # An explicit AUTH_SECRET_KEY always wins, in any environment mode, and is
+    # what a real deployment (APP_ENV unset/production) relies on.
+    with _env(AUTH_SECRET_KEY=configured, APP_ENV="production"):
+        assert auth_module.resolve_auth_secret() == configured
+    with _env(AUTH_SECRET_KEY=configured, APP_ENV=None):
+        assert auth_module.resolve_auth_secret() == configured
+
+    # Token issued by the running app (module-level secret from the test
+    # session) verifies as HS256 and resolves back to the learner identity.
+    engine, TestingSession, path = _make_fresh_db()
+    client = _build_client_with_db(TestingSession)
+    lid, headers = _register(client)
+    issued = headers["Authorization"].split(" ", 1)[1]
+
+    assert jwt.get_unverified_header(issued)["alg"] == "HS256"
+    payload = jwt.decode(
+        issued, auth_module.resolve_auth_secret(), algorithms=["HS256"])
+    assert payload["sub"] == str(lid), payload
+    assert set(payload) == {"sub", "iat", "exp"}, payload
+    assert auth_module.decode_access_token(issued) == lid
+    assert client.get("/api/auth/me", headers=headers).json()["learner_id"] == lid
+
+    # A token signed with the same configured secret decodes identically —
+    # proving configured secrets keep working end to end.
+    with _env(AUTH_SECRET_KEY=configured, APP_ENV="production"):
+        manually = jwt.encode(
+            {"sub": "4242",
+             "exp": int((datetime.now(timezone.utc) + timedelta(hours=1)).timestamp())},
+            auth_module.resolve_auth_secret(), algorithm="HS256")
+        assert int(jwt.decode(
+            manually, auth_module.resolve_auth_secret(), algorithms=["HS256"])["sub"]) == 4242
+
+    engine.dispose()
+    path.unlink(missing_ok=True)
+    print("t13 configured AUTH_SECRET_KEY round-trips learner identity (HS256): PASS")
+
+
+def test_14_missing_secret_fails_closed_outside_dev():
+    """t14 — no secret and no development opt-in is a hard startup failure."""
+    from app.api.auth import AuthSecretError
+
+    # AUTH_SECRET_KEY removed AND no development opt-in → hard failure, for
+    # every non-development mode (including the APP_ENV-unset default).
+    for environment in (None, "", "production", "staging", "test", "PRODUCTION"):
+        env = {"AUTH_SECRET_KEY": None}
+        env["APP_ENV"] = environment
+        with _env(**env):
+            try:
+                secret = auth_module.resolve_auth_secret()
+            except AuthSecretError:
+                pass
+            else:
+                raise AssertionError(
+                    f"APP_ENV={environment!r} accepted a missing secret ({secret!r}) — "
+                    "fail-open regression")
+
+    # Blank/whitespace values are treated as missing, not as valid secrets.
+    for blank in ("", "   ", "\t"):
+        with _env(AUTH_SECRET_KEY=blank, APP_ENV="production"):
+            try:
+                auth_module.resolve_auth_secret()
+            except AuthSecretError:
+                pass
+            else:
+                raise AssertionError("a blank AUTH_SECRET_KEY was accepted as a secret")
+
+    # Local development is the ONLY implicit fallback, and it is random,
+    # non-hardcoded, and different on every resolution (not a known value).
+    with _env(AUTH_SECRET_KEY=None, APP_ENV="development"):
+        dev_a = auth_module.resolve_auth_secret()
+        dev_b = auth_module.resolve_auth_secret()
+    assert len(dev_a) >= 32 and dev_a != dev_b, (dev_a, dev_b)
+    assert "dev-only-insecure-secret-change-me" not in dev_a
+    print("t14 missing secret fails closed; dev-only ephemeral secret is random: PASS")
+
+
+def test_15_no_hardcoded_fallback_secret_in_source():
+    """t15 — the removed known secret appears nowhere in shipped code."""
+    forbidden = "dev-only-insecure-secret-change-me"
+    backend_dir = Path(__file__).resolve().parent.parent
+
+    offenders = []
+    for path in backend_dir.rglob("*.py"):
+        if "venv" in path.parts:
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        # This test module necessarily names the string; skip its own check.
+        if path.name == Path(__file__).name:
+            continue
+        if forbidden in text:
+            offenders.append(str(path.relative_to(backend_dir)))
+    assert not offenders, f"known fallback secret still present in: {offenders}"
+
+    # And it is not reachable at runtime either.
+    assert not hasattr(auth_module, "is_dev_secret")
+    print("t15 no hardcoded fallback secret in executable configuration: PASS")
 
 
 import pytest

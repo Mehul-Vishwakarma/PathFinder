@@ -17,9 +17,14 @@ GET  /api/auth/me         (Bearer token)                                -> {lear
   never stored, never returned, never logged.
 - Tokens: **HS256 JWT** (`PyJWT`), stateless. Payload is `{sub, iat, exp}` —
   the learner id plus timestamps only. No profile data inside tokens.
-- Secret: `AUTH_SECRET_KEY` env var. Unset → explicit dev-only fallback so
-  local dev and pytest work with zero setup (see `app/api/auth.py`
-  `is_dev_secret()`). Any shared environment must set a real secret.
+- Secret: `AUTH_SECRET_KEY` env var (`app/api/auth.py`
+  `resolve_auth_secret()`). Resolution order — (1) a non-blank
+  `AUTH_SECRET_KEY` is used in any environment; (2) `APP_ENV` set to
+  `development`/`dev`/`local` with no secret → a random **ephemeral**
+  development-only secret (warning logged; all tokens die on restart);
+  (3) anything else (including `APP_ENV` unset) → **`AuthSecretError` at
+  startup — fail closed**. There is no hardcoded fallback secret in any
+  environment. Shared environments must set a real secret.
 - Expiry: `AUTH_TOKEN_EXPIRY_MINUTES` (default 1440 = 24h).
 - Minimum password policy: length >= 8. No enterprise rules.
 - Login failures return a generic `401 Invalid authentication credentials`
@@ -98,10 +103,13 @@ server-built context.
 ## 7. Token / configuration approach
 
 Env-driven, following the existing `DATABASE_URL`/`CORS_ORIGINS` pattern (no
-new config system): `AUTH_SECRET_KEY`, `AUTH_TOKEN_EXPIRY_MINUTES`, documented
+new config system): `AUTH_SECRET_KEY`, `AUTH_TOKEN_EXPIRY_MINUTES`,
+`APP_ENV` (only consumed as the local-development opt-in in §1), documented
 in `backend/.env.example` with placeholders only. `.env` is gitignored; no
-secret is committed. CORS is unchanged (local dev origins + `CORS_ORIGINS`
-override, documented as development-appropriate).
+secret is committed. Tests inject a non-production
+`AUTH_SECRET_KEY` + `APP_ENV=test` via `tests/conftest.py`. CORS is unchanged
+(local dev origins + `CORS_ORIGINS` override, documented as
+development-appropriate).
 
 ## 8. Password storage approach
 
@@ -112,7 +120,7 @@ identity per learner). Nullable so pre-auth demo rows keep working.
 databases at startup. Hashes are bcrypt `$2b$`; responses, tokens, and logs
 never carry them.
 
-## 9. Test coverage (`backend/tests/test_phase10r4_security.py`, 12/12)
+## 9. Test coverage (`backend/tests/test_phase10r4_security.py`, 15/15)
 
 Isolated temp SQLite DBs per test (10R.2 pattern), learners created
 dynamically, no fixed ids, automatic cleanup:
@@ -129,6 +137,12 @@ dynamically, no fixed ids, automatic cleanup:
 10. signed token for a deleted learner → 401
 11. token payload is `{sub, iat, exp}` only (no profile data)
 12. bcrypt hash persisted (not plaintext), verifiable, absent from all responses
+13. configured `AUTH_SECRET_KEY` round-trips learner identity end to end
+    (HS256 header, payload shape, `/api/auth/me`), in production and
+    APP_ENV-unset modes
+14. missing/blank secret fails closed outside development; development
+    opt-in yields a random ephemeral (never a known) secret
+15. source scan — no hardcoded fallback secret exists in the codebase
 
 Legacy suites were given minimal auth wiring only (bearer headers +
 credentialed setup helpers); all business assertions are byte-identical.

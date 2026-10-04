@@ -89,9 +89,8 @@ def ensure_auth_columns() -> None:
             conn.execute(text("ALTER TABLE learners ADD COLUMN email VARCHAR"))
         if "password_hash" not in cols:
             conn.execute(text("ALTER TABLE learners ADD COLUMN password_hash VARCHAR"))
-    # Best-effort unique index for email (SQLite syntax; PG equivalent).
-    try:
-        with engine.begin() as conn:
-            conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_learners_email ON learners (email)"))
-    except Exception:
-        pass
+        # Phase 10R.4A: the broad `except Exception: pass` is gone — IF NOT
+        # EXISTS makes this idempotent on both SQLite (3.8+) and PostgreSQL
+        # (9.5+), so a genuine failure (e.g. duplicate non-null emails in a
+        # hand-edited DB) must surface at startup instead of being swallowed.
+        conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_learners_email ON learners (email)"))
