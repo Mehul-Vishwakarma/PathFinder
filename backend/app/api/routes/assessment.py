@@ -12,7 +12,11 @@ from app.schemas.assessment import (
     AssessmentSubmitRequest,
     QuestionPublic,
 )
-from app.services.assessment.assessment_service import start_assessment, submit_assessment
+from app.services.assessment.assessment_service import (
+    start_assessment,
+    stored_result_payload,
+    submit_assessment,
+)
 from app.services.assessment.question_bank import load_bank
 from app.data_loader import load_skills
 
@@ -27,6 +31,8 @@ def _public_questions(question_ids: list[str]) -> list[dict]:
 @router.post("/start", response_model=AssessmentStartResponse)
 def start(request: AssessmentStartRequest, db: Session = Depends(get_db)):
     # INTERVIEW: 404s distinguish "skill doesn't exist" from "skill exists but has no quiz yet" — different fixes
+    # Phase 10R.3: required bar is server-resolved from career_skills.json
+    # (or the server V1 default); client input never sets it.
     require_learner(db, request.learner_id)
     try:
         attempt, questions = start_assessment(
@@ -34,7 +40,7 @@ def start(request: AssessmentStartRequest, db: Session = Depends(get_db)):
             learner_id=request.learner_id,
             skill_id=request.skill_id,
             num_questions=request.num_questions,
-            required_mastery=request.required_mastery,
+            target_career=request.target_career,
         )
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
@@ -97,7 +103,9 @@ def get_assessment(assessment_id: int, db: Session = Depends(get_db)):
         learner_id=attempt.learner_id,
         skill_id=attempt.skill_id,
         status=attempt.status,
-        num_questions=len(questions),
+        # Phase 10R.3: persisted snapshot count, so detail and result agree
+        # even if the bank later prunes a question.
+        num_questions=len(attempt.question_id_list),
         questions=[
             QuestionPublic(
                 question_id=q["id"],
@@ -117,30 +125,11 @@ def get_assessment(assessment_id: int, db: Session = Depends(get_db)):
 def get_result(assessment_id: int, db: Session = Depends(get_db)):
     # INTERVIEW: replay from stored columns — identical numbers on every GET; per-question
     # selections live only in the POST /submit response (V1 stores outcomes, not answer sheets)
+    # Phase 10R.3: shares stored_result_payload() with the resubmit path —
+    # one reader, so replay and GET can never disagree.
     attempt = db.query(AssessmentAttempt).filter(AssessmentAttempt.id == assessment_id).first()
     if attempt is None:
         raise HTTPException(status_code=404, detail=f"Assessment not found: {assessment_id}")
     if attempt.status != "submitted":
         raise HTTPException(status_code=400, detail="Result not available — assessment not submitted yet")
-    total = len(attempt.question_id_list)
-    pct = float(attempt.score or 0.0)
-    prev = float(attempt.previous_mastery or 0.0)
-    new = float(attempt.new_mastery if attempt.new_mastery is not None else pct)
-    req = float(attempt.required_mastery or 70.0)
-    correct = int(round(pct / 100 * total)) if total else 0
-    return AssessmentResultResponse(
-        assessment_id=attempt.id,
-        learner_id=attempt.learner_id,
-        skill_id=attempt.skill_id,
-        correct=correct,
-        incorrect=total - correct,
-        total=total,
-        percentage=pct,
-        previous_mastery=round(prev, 2),
-        new_mastery=round(new, 2),
-        required_mastery=req,
-        gap_before=round(max(req - prev, 0.0), 2),
-        gap_after=round(max(req - new, 0.0), 2),
-        status="ready" if new >= req else "needs_work",
-        feedback=[],
-    )
+    return AssessmentResultResponse(**stored_result_payload(attempt))

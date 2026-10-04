@@ -8,7 +8,11 @@ class AssessmentStartRequest(BaseModel):
     learner_id: int
     skill_id: str
     num_questions: int = Field(default=5, ge=1, le=10)  # INTERVIEW: bounded so one skill quiz stays a quick check, not an exam
-    required_mastery: float = Field(default=70.0, ge=0, le=100)  # INTERVIEW: same V1 default as progress API; caller may pass career-specific target
+    # Phase 10R.3: optional assessment CONTEXT (not authority). The server
+    # resolves required_mastery from career_skills.json for this career; when
+    # absent, the server V1 default applies. A client-supplied bar is never
+    # accepted (extra fields are ignored).
+    target_career: Optional[str] = None
 
 
 class AnswerItem(BaseModel):
