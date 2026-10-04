@@ -58,10 +58,13 @@ def ensure_learner(learner_id):
     db.close()
 
 
-def start_quiz(learner_id, skill_id, n=3, required=75.0):
-    r = c.post("/api/assessment/start", json={
-        "learner_id": learner_id, "skill_id": skill_id,
-        "num_questions": n, "required_mastery": required})
+def start_quiz(learner_id, skill_id, n=3, career=None):
+    # Phase 10R.3: required bar is server-resolved (career_skills.json via
+    # target_career, else server V1 default). Client no longer sends it.
+    body = {"learner_id": learner_id, "skill_id": skill_id, "num_questions": n}
+    if career:
+        body["target_career"] = career
+    r = c.post("/api/assessment/start", json=body)
     assert r.status_code == 200, r.text
     return r.json()
 
@@ -135,7 +138,7 @@ def test_6_rag_mastered_leaves_gaps():
     before = c.post("/api/adaptation/recalculate", json={
         "learner_id": L, "target_career": "genai_engineer"}).json()
     assert "rag_fundamentals" in [g["skill_id"] for g in before["skill_gaps"]]
-    s = start_quiz(L, "rag_fundamentals", required=75.0)
+    s = start_quiz(L, "rag_fundamentals", career="genai_engineer")
     res = submit(s["assessment_id"], correct=True, career="genai_engineer")
     assert res["new_mastery"] == 79.0, res  # 0.3*30 + 0.7*100
     assert res["gap_after"] == 0.0 and res["status"] == "ready"
@@ -151,7 +154,7 @@ def test_6_rag_mastered_leaves_gaps():
 def test_7_rag_unmastered_remains():
     L = L_BASE + 7
     seed(L, "rag_fundamentals", 30.0)
-    s = start_quiz(L, "rag_fundamentals", required=75.0)
+    s = start_quiz(L, "rag_fundamentals", career="genai_engineer")
     res = submit(s["assessment_id"], correct=False, career="genai_engineer")
     assert res["new_mastery"] == 9.0, res  # 0.3*30 + 0.7*0
     assert res["status"] == "needs_work" and res["gap_after"] == 66.0

@@ -84,7 +84,6 @@ export default function Assessment() {
 
   const handleStart = useCallback(async () => {
     if (!activeSkillId || starting) return;
-    const selected = options.find((rec) => rec.skill_id === activeSkillId) ?? null;
     setStarting(true);
     setStartError(null);
     try {
@@ -92,9 +91,9 @@ export default function Assessment() {
         learner_id: learnerId,
         skill_id: activeSkillId,
         num_questions: numQuestions,
-        // Career-specific target when the skill is an open gap; the backend
-        // default applies otherwise.
-        required_mastery: selected?.required_mastery ?? 70,
+        // Phase 10R.3: career context only — the backend resolves the
+        // required bar from career_skills.json (or its V1 default).
+        target_career: targetCareer,
       });
       setSkillId(start.skill_id);
       setAnswers(new Map());
@@ -113,7 +112,7 @@ export default function Assessment() {
     } finally {
       setStarting(false);
     }
-  }, [activeSkillId, starting, options, learnerId, numQuestions]);
+  }, [activeSkillId, starting, targetCareer, learnerId, numQuestions]);
 
   const handleSelect = useCallback((questionId: string, optionIndex: number) => {
     setAnswers((prev) => new Map(prev).set(questionId, optionIndex));

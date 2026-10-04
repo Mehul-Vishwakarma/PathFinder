@@ -294,7 +294,9 @@ export interface AssessmentStartRequest {
   learner_id: number;
   skill_id: string;
   num_questions?: number; // 1..10
-  required_mastery?: number; // 0..100
+  // Phase 10R.3: optional career context — the server resolves the required
+  // bar from career_skills.json. No client-supplied mastery bar is accepted.
+  target_career?: string | null;
 }
 
 export interface QuestionPublic {
