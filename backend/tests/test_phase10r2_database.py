@@ -216,6 +216,35 @@ def test_4_fk_integrity_rejects_orphan():
     print("t4 orphan learner reference rejected by FK enforcement: PASS")
 
 
+def test_4b_assessment_fk_integrity_rejects_orphan():
+    """AssessmentAttempt.learner_id has a real FK to learners.id — an attempt
+    row must never be persisted for a nonexistent learner (Phase 10R.2A)."""
+    engine, TestingSession, path = _make_fresh_db()
+    db = TestingSession()
+    orphan = app.models.AssessmentAttempt(
+        learner_id=999999,  # no such learner
+        skill_id="python",
+        question_ids="[]",
+        required_mastery=70.0,
+        status="started",
+    )
+    db.add(orphan)
+    try:
+        db.commit()
+    except Exception as e:
+        assert "FOREIGN KEY" in str(e).upper(), e
+    else:
+        raise AssertionError("SQLite accepted an AssessmentAttempt with a nonexistent learner — FK enforcement is OFF")
+    finally:
+        db.rollback()
+    assert db.query(app.models.AssessmentAttempt).count() == 0
+    db.close()
+
+    engine.dispose()
+    path.unlink(missing_ok=True)
+    print("t4b assessment attempt orphan learner reference rejected by FK: PASS")
+
+
 def test_5_fresh_database_end_to_end():
     """Start from ZERO rows: init schema, create learner, run the flow."""
     engine, TestingSession, path = _make_fresh_db()

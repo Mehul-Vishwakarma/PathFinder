@@ -10,7 +10,7 @@ changes to recommendation/prerequisite/roadmap intelligence.
 | --- | --- | --- |
 | `/profile/create` not persisting | CONFIRMED | Endpoint returned the Pydantic echo only. Now persists a `Learner` row + seeds `MasteryHistory` from self-assessed skills, and returns a real `learner_id`. |
 | Relational learner tables not source of truth | NOT CONFIRMED | `Learner` is a real SQLAlchemy table; all learner-owned tables FK to `learners.id`. Ownership was fine; the write path was missing. |
-| Orphan learner references possible | CONFIRMED | Routes accepted arbitrary `learner_id`. All learner-scoped endpoints now 404 via `require_learner` (`app/api/deps.py`). |
+| Orphan learner references possible | CONFIRMED | Routes accepted arbitrary `learner_id`. Endpoints that receive a `learner_id` now 404 via `require_learner` (`app/api/deps.py`). |
 | SQLite hides FK problems | CONFIRMED | `PRAGMA foreign_keys` was never set. Now enabled for every SQLite connection via an engine `connect` event listener (`app/db/database.py`). PostgreSQL is unaffected (native enforcement). |
 | `create_all()` used | CONFIRMED | Retained (see migration decision below). |
 | No migration system | CONFIRMED | See decision below. |
@@ -57,6 +57,23 @@ explicit; revisit before any destructive schema change.
   backends.
 - Catalog joins (skill IDs, resource IDs) remain string IDs in JSON — no SQL
   FK to the legacy integer `skills` table — intentionally unchanged.
+
+## Endpoint boundary: learner_id vs assessment_id
+
+Currently protected (endpoints that receive `learner_id` from the client):
+`require_learner` 404s before any read/write of learner-specific state.
+
+Assessment endpoints (`GET /api/assessment/{assessment_id}` and
+`GET .../result`) are addressed by `assessment_id` and receive no learner
+identity from the client, so `require_learner` does not apply to them. Their
+integrity is guaranteed by the real foreign key
+`AssessmentAttempt.learner_id -> learners.id`: an attempt row cannot exist
+for a nonexistent learner (proven by test t4b).
+
+Deferred security: cross-learner ownership enforcement for assessment IDs
+(i.e. an authenticated user reading another learner's attempt by guessing its
+ID) is an authentication/authorization concern and is intentionally NOT
+implemented in Phase 10R.2. It belongs to the future auth phase.
 
 ## PostgreSQL verification status
 
