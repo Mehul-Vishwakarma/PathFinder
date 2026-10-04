@@ -33,3 +33,6 @@ uvicorn==0.52.4
 websockets==16.1.1
 
 psycopg2-binary==2.9.13
+# Phase 10R.4 — minimum auth (both already used by the test/dev env).
+PyJWT==2.14.0
+bcrypt==5.0.0

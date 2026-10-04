@@ -5,7 +5,8 @@ from typing import List, Optional
 
 
 class AssessmentStartRequest(BaseModel):
-    learner_id: int
+    # Phase 10R.4: compat field — server identity wins; omit in new clients.
+    learner_id: Optional[int] = None
     skill_id: str
     num_questions: int = Field(default=5, ge=1, le=10)  # INTERVIEW: bounded so one skill quiz stays a quick check, not an exam
     # Phase 10R.3: optional assessment CONTEXT (not authority). The server

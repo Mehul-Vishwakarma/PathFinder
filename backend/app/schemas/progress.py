@@ -4,13 +4,15 @@ from datetime import datetime
 
 
 class ActivityRequest(BaseModel):
-    learner_id: int
+    # Phase 10R.4: compat field — server identity wins; omit in new clients.
+    learner_id: Optional[int] = None
     resource_id: str
     activity_type: str  # started, completed, practiced, quiz_attempt
 
 
 class CompleteRequest(BaseModel):
-    learner_id: int
+    # Phase 10R.4: compat field — server identity wins; omit in new clients.
+    learner_id: Optional[int] = None
     resource_id: str
 
 

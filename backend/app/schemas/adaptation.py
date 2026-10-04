@@ -5,7 +5,8 @@ from typing import List, Optional
 
 
 class RecalculateRequest(BaseModel):
-    learner_id: int
+    # Phase 10R.4: compat field — server identity wins; omit in new clients.
+    learner_id: Optional[int] = None
     target_career: str  # INTERVIEW: id or display name — resolve_career accepts both, 404 otherwise
     hours_per_week: float = Field(default=10.0, gt=0)  # INTERVIEW: gt=0 — weeks math divides by this
 

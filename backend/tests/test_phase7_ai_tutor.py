@@ -9,12 +9,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from fastapi.testclient import TestClient
 from app.main import app
+from app.api.auth import create_access_token
 from app.db.database import SessionLocal
 from app.models.learner import Learner
 from app.models.mastery_history import MasteryHistory
 import app.api.routes.ai_tutor as ai_route
 
 client = TestClient(app, raise_server_exceptions=False)
+
+
+def _H(learner_id):
+    """Phase 10R.4: bearer headers for a seeded learner — business logic unchanged."""
+    return {"Authorization": f"Bearer {create_access_token(learner_id)}"}
 
 
 class FakeLLM:
@@ -76,7 +82,7 @@ def test_explain_uses_deterministic_context(monkeypatch):
         "learner_id": learner,
         "target_career": "genai_engineer",
         "skill_id": "rag_fundamentals",
-    })
+    }, headers=_H(learner))
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["answer"] == "Mocked personalized explanation."
@@ -94,7 +100,7 @@ def test_tutor_uses_context_and_question(monkeypatch):
         "target_career": "genai_engineer",
         "skill_id": "embeddings",
         "question": "Why do embeddings help retrieval?",
-    })
+    }, headers=_H(9702))
     assert response.status_code == 200, response.text
     assert response.json()["skill_id"] == "embeddings"
 
@@ -106,17 +112,18 @@ def test_invalid_skill_for_career_is_rejected(monkeypatch):
         "learner_id": 9703,
         "target_career": "data_scientist",
         "skill_id": "rag_fundamentals",
-    })
+    }, headers=_H(9703))
     assert response.status_code == 404
 
 
 def test_unknown_career_is_rejected(monkeypatch):
     monkeypatch.setattr(ai_route, "LLMService", FakeLLM)
+    ensure_learner(9704)
     response = client.post("/api/ai/tutor", json={
         "learner_id": 9704,
         "target_career": "jedi_master",
         "question": "Teach me this.",
-    })
+    }, headers=_H(9704))
     assert response.status_code == 404
 
 

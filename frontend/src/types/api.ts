@@ -421,3 +421,37 @@ export interface AIResponse {
 export interface HealthResponse {
   status: string;
 }
+
+/* ------------------------------------------------------------------ */
+/* Auth (backend/app/schemas/auth.py)                                    */
+/* ------------------------------------------------------------------ */
+
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  name?: string | null;
+  target_career?: string;
+  goal_description?: string | null;
+  experience_level?: string | null;
+  hours_per_week?: number | null;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: "bearer" | string;
+  learner_id: number;
+}
+
+export interface MeResponse {
+  learner_id: number;
+  email?: string | null;
+  name: string;
+  goal: string;
+  experience_level: string;
+  hours_per_week: number;
+}
