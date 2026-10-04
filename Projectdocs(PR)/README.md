@@ -1,4 +1,10 @@
-# PathFinder
+# PathFinder — Projectdocs archive
+
+> **Archived historical notes. Source of truth is the root `README.md`.** This file retains phase-by-phase history (Commits 2–6, Phases 8A–8D) and may be outdated — do not use it for setup. For install, API, env, and deploy, see `../README.md`.
+
+---
+
+# PathFinder (historical log below)
 
 > **Status (2026-10-04): Recovery cycle 10R.1–10R.5 merged (PRs #10–#14) — prerequisites, DB persistence, assessment integrity, JWT auth + ownership, secret hardening, 83/83 tests. Phase 10R.6 deployment audit complete, zero code changes; live Neon/Render/Vercel deploy BLOCKED on secrets. AI is Gemini-only (no Groq provider in code). Source of truth: root `README.md`. This mirror retains history below.**
 >
