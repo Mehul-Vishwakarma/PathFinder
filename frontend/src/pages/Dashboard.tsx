@@ -9,6 +9,7 @@ import {
 } from "../components/dashboard/DashboardSkeleton";
 import { MilestonesCard } from "../components/dashboard/MilestonesCard";
 import { NextActionCard } from "../components/dashboard/NextActionCard";
+import { PathStepper } from "../components/dashboard/PathStepper";
 import { QuickActions } from "../components/dashboard/QuickActions";
 import { RoadmapPreview } from "../components/dashboard/RoadmapPreview";
 import { SkillGapsSection } from "../components/dashboard/SkillGapsSection";
@@ -201,6 +202,8 @@ export default function Dashboard() {
       body = (
         <>
           <SummaryCards data={data} />
+
+          <PathStepper path={pathData} />
 
           <CurrentFocusCard
             focus={focus}

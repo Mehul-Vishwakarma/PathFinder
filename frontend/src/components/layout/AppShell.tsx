@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { ErrorBoundary } from "../common/ErrorBoundary";
+import { OnboardingModal } from "../onboarding/OnboardingModal";
 import { api } from "../../services/api";
 import { useAsync } from "../../hooks/useAsync";
 import type { HealthResponse } from "../../types/api";
@@ -13,6 +14,7 @@ const TITLES: Record<string, string> = {
   "/skills": "Skills",
   "/assessment": "Assessment",
   "/tutor": "AI Tutor",
+  "/set-goal": "Set Goal",
 };
 
 /**
@@ -39,6 +41,7 @@ export function AppShell() {
             <Outlet />
           </ErrorBoundary>
         </main>
+        <OnboardingModal />
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import Roadmap from "../pages/Roadmap";
 import Skills from "../pages/Skills";
 import Assessment from "../pages/Assessment";
 import Tutor from "../pages/Tutor";
+import SetGoal from "../pages/SetGoal";
 
 export interface AppRoute {
   /** Path relative to the app shell. */
@@ -25,4 +26,5 @@ export const appRoutes: AppRoute[] = [
   { path: "/skills", component: Skills, label: "Skills" },
   { path: "/assessment", component: Assessment, label: "Assessment" },
   { path: "/tutor", component: Tutor, label: "AI Tutor" },
+  { path: "/set-goal", component: SetGoal, label: "Set Goal" },
 ];

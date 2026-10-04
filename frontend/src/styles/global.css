@@ -1,5 +1,8 @@
 /* PathFinder — neutral, professional learning-product design system. */
 
+/* Demo-port (1): Tailwind v4 utilities (preflight + theme) alongside PF system. */
+@import "tailwindcss";
+
 :root {
   --pf-bg: #f5f6f8;
   --pf-surface: #ffffff;
