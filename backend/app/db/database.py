@@ -1,8 +1,9 @@
 import os
 from pathlib import Path
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 # Resolve the default SQLite location relative to the backend/ package so the
 # same file is used no matter which directory uvicorn is started from.
@@ -30,11 +31,30 @@ _connect_args = (
     else {}
 )
 
-engine = create_engine(
-    DATABASE_URL,
+_engine_kwargs = dict(
     connect_args=_connect_args,
     pool_pre_ping=True,
 )
+
+# INTERVIEW: SQLite silently ignores FK constraints by default — every new
+# connection must enable PRAGMA foreign_keys so orphan learner references are
+# rejected instead of quietly persisted. PostgreSQL enforces FKs natively;
+# this pragma is a no-op there (never sent to non-SQLite backends).
+if DATABASE_URL.startswith("sqlite"):
+    # In-memory test databases need a single shared connection across threads
+    # so the :memory: schema/data is visible to every SessionLocal.
+    if DATABASE_URL == "sqlite://" or DATABASE_URL.endswith(":memory:"):
+        _engine_kwargs.update(poolclass=StaticPool)
+
+engine = create_engine(DATABASE_URL, **_engine_kwargs)
+
+
+@event.listens_for(engine, "connect")
+def _enable_sqlite_fk(dbapi_connection, _connection_record):
+    if DATABASE_URL.startswith("sqlite"):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 SessionLocal = sessionmaker(
     autocommit=False,

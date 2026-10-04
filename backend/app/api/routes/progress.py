@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy.orm import Session
 from typing import List
 
+from app.api.deps import require_learner
 from app.db.database import get_db
 from app.models import Activity, Progress, MasteryHistory, Learner, Skill
 from app.schemas.progress import (
@@ -23,6 +24,8 @@ router = APIRouter(
 
 @router.post("/activity", response_model=dict)
 def record_activity(request: ActivityRequest, db: Session = Depends(get_db)):
+    # INTERVIEW: Phase 10R.2 — reject orphan records for nonexistent learners.
+    require_learner(db, request.learner_id)
     activity = Activity(
         learner_id=request.learner_id,
         resource_id=request.resource_id,
@@ -43,6 +46,9 @@ def record_activity(request: ActivityRequest, db: Session = Depends(get_db)):
 def mark_complete(request: CompleteRequest, db: Session = Depends(get_db)):
     # INTERVIEW: Idempotent complete — repeated clicks return 200 without double-counting mastery.
     from datetime import datetime as dt
+
+    # INTERVIEW: Phase 10R.2 — reject orphan records for nonexistent learners.
+    require_learner(db, request.learner_id)
 
     progress = (
         db.query(Progress)
@@ -129,6 +135,7 @@ def mark_complete(request: CompleteRequest, db: Session = Depends(get_db)):
 
 @router.get("/{learner_id}", response_model=LearnerProgressResponse)
 def get_overall_progress(learner_id: int, db: Session = Depends(get_db)):
+    require_learner(db, learner_id)
     # Get all progress records for the learner
     all_progress = db.query(Progress).filter(Progress.learner_id == learner_id).all()
 
@@ -197,6 +204,7 @@ def get_overall_progress(learner_id: int, db: Session = Depends(get_db)):
 
 @router.get("/{learner_id}/skills", response_model=List[SkillMasteryResponse])
 def get_skill_mastery(learner_id: int, db: Session = Depends(get_db)):
+    require_learner(db, learner_id)
     # Get latest mastery records per skill
     mastery_records = (
         db.query(MasteryHistory)
@@ -253,6 +261,7 @@ def get_skill_mastery(learner_id: int, db: Session = Depends(get_db)):
 
 @router.get("/dashboard/{learner_id}", response_model=DashboardResponse)
 def get_dashboard(learner_id: int, db: Session = Depends(get_db)):
+    require_learner(db, learner_id)
     # Get all progress records for the learner
     all_progress = db.query(Progress).filter(Progress.learner_id == learner_id).all()
 
@@ -371,6 +380,7 @@ def get_dashboard(learner_id: int, db: Session = Depends(get_db)):
 
 @router.get("/notifications/{learner_id}", response_model=List[NotificationResponse])
 def get_notifications(learner_id: int, db: Session = Depends(get_db)):
+    require_learner(db, learner_id)
     # INTERVIEW: V1 in-app only (no push/email) — derived from Progress state, no extra table.
     from datetime import datetime as dt
 
@@ -431,6 +441,7 @@ def get_notifications(learner_id: int, db: Session = Depends(get_db)):
 @router.get("/certificate/{learner_id}", response_model=CertificateResponse)
 def get_certificate(learner_id: int, db: Session = Depends(get_db)):
     # INTERVIEW: V1 certificate page (no PDF yet) — 404 when no work, 403 until 100%, SHA-256 ID for employer verification.
+    require_learner(db, learner_id)
     # Check if learner has completed all resources
     all_progress = db.query(Progress).filter(Progress.learner_id == learner_id).all()
 
