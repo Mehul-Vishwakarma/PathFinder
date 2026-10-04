@@ -61,12 +61,16 @@ def recalculate(
 
     current_skills = latest_mastery_map(db, learner_id)
     gaps = calculate_skill_gaps(current_skills, requirements)
-    recommendations = recommend_skills(gaps, prerequisites, current_skills)
+    recommendations = recommend_skills(gaps, prerequisites, current_skills, career_requirements=requirements)
     path = generate_learning_path(
         recommendations,
         prerequisites,
         resources=load_resources(),
         learner_level=learner_level or "beginner",
+        # INTERVIEW: same mastery source the gaps were computed from, so
+        # prerequisite readiness can never disagree with the skill gaps.
+        current_skills=current_skills,
+        career_requirements=requirements,
     )
     roadmap = generate_roadmap(
         learning_path=path.get("learning_path", []),

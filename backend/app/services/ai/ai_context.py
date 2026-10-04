@@ -35,7 +35,7 @@ def build_context(db, learner_id: int, target_career: str, skill_id: str | None 
     mastery = _latest_mastery(db, learner_id)
     prerequisites = load_prerequisites()
     gaps = calculate_skill_gaps(mastery, requirements)
-    recommendations = recommend_skills(gaps, prerequisites, mastery)
+    recommendations = recommend_skills(gaps, prerequisites, mastery, career_requirements=requirements)
     adaptive = recalculate(db, learner_id, career["id"])
     gap_by_id = {g["skill_id"]: g for g in gaps}
     req_by_id = {r["skill_id"]: r for r in requirements}
