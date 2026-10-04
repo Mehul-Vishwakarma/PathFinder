@@ -234,6 +234,36 @@ def test_10_recommendation_metadata():
     print("t10 recommendation readiness/blocked_by are truthful: PASS")
 
 
+def test_11_mastered_prerequisite_uses_career_bar():
+    # Regression: a prerequisite with no gap (mastered past its OWN career
+    # bar) must not be judged against the 70.0 fallback default.
+    # statistics required = 60, learner has 65 -> satisfied, target is ready.
+    reqs = [_req("statistics", 60.0), _req("machine_learning", 60.0)]
+    current = {"statistics": 65.0, "machine_learning": 10.0}
+    edges = [{"skill_id": "machine_learning",
+              "prerequisite_skill_id": "statistics", "type": "soft"}]
+    gaps = calculate_skill_gaps(current, reqs)
+    assert [g["skill_id"] for g in gaps] == ["machine_learning"], gaps
+    recs = recommend_skills(gaps, edges, current, career_requirements=reqs)
+    assert len(recs) == 1
+    assert recs[0]["prerequisites"] == ["statistics"], recs[0]
+    assert recs[0]["blocked_by"] == [], recs[0]
+    assert recs[0]["readiness"] == "ready", recs[0]
+    # all three layers agree on the same verdict
+    path = generate_learning_path(recs, edges, current_skills=current,
+                                   career_requirements=reqs)
+    step = next(s for s in path["learning_path"] if s["skill_id"] == "machine_learning")
+    assert step["status"] == "ready", step
+    # ...and a genuinely unmastered prerequisite still blocks (65 vs 60 bar
+    # passes, but 55 vs 60 must block)
+    current2 = {"statistics": 55.0, "machine_learning": 10.0}
+    gaps2 = calculate_skill_gaps(current2, reqs)
+    recs2 = recommend_skills(gaps2, edges, current2, career_requirements=reqs)
+    ml = next(r for r in recs2 if r["skill_id"] == "machine_learning")
+    assert ml["blocked_by"] == ["statistics"] and ml["readiness"] == "blocked", ml
+    print("t11 mastered prerequisite judged against its career bar: PASS")
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
 
 if __name__ == "__main__":

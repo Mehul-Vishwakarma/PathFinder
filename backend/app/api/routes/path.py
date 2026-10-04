@@ -48,7 +48,8 @@ def generate_path(request: PathRequest):
     recommendations = recommend_skills(
         gaps,
         request.prerequisites,
-        request.current_skills
+        request.current_skills,
+        career_requirements=request.career_requirements,
     )
 
     # INTERVIEW: curated resources via loader — same canonical IDs join gaps→path→resources

@@ -61,7 +61,7 @@ def recalculate(
 
     current_skills = latest_mastery_map(db, learner_id)
     gaps = calculate_skill_gaps(current_skills, requirements)
-    recommendations = recommend_skills(gaps, prerequisites, current_skills)
+    recommendations = recommend_skills(gaps, prerequisites, current_skills, career_requirements=requirements)
     path = generate_learning_path(
         recommendations,
         prerequisites,

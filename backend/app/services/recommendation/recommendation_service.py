@@ -6,7 +6,8 @@ from app.services.prerequisites import build_prerequisite_map, unresolved_prereq
 def recommend_skills(
     skill_gaps: List[dict],
     prerequisites: Optional[List[dict]],
-    current_skills: Dict[str, float]
+    current_skills: Dict[str, float],
+    career_requirements: Optional[List[dict]] = None,
 ) -> List[dict]:
     """
     Recommend skills based on gaps and prerequisites.
@@ -27,6 +28,11 @@ def recommend_skills(
         prerequisites: List of prerequisite relationships (canonical
             {skill_id, prerequisite_skill_id, type} shape)
         current_skills: Dictionary of current skill mastery levels
+        career_requirements: Optional [{skill_id, required_mastery, ...}] —
+            the authoritative mastery bar, including for prerequisites that
+            have no gap (mastered skills never appear in skill_gaps, so
+            without this the bar would fall back to a default and a
+            satisfied prerequisite could look blocked)
 
     Returns:
         List of recommended skills with priority and prerequisite info
@@ -34,11 +40,24 @@ def recommend_skills(
     # INTERVIEW: one canonical map — the loader normalizes keys, services
     # never branch on target_skill/source_skill variants (Phase 10R.1 fix).
     prereq_map = build_prerequisite_map(prerequisites)
-    required = {
-        gap["skill_id"]: gap.get("required_mastery", 0)
-        for gap in skill_gaps
-        if gap.get("skill_id")
-    }
+    # INTERVIEW: thresholds come from career requirements first — a mastered
+    # prerequisite (gap 0, absent from skill_gaps) must be judged against its
+    # real career bar, never a fallback default. Same source the gap engine
+    # and path generator use, so all three layers agree.
+    required: Dict[str, float] = {}
+    if career_requirements:
+        for row in career_requirements:
+            if isinstance(row, dict) and row.get("skill_id"):
+                try:
+                    required[str(row["skill_id"])] = float(row.get("required_mastery", 0))
+                except (TypeError, ValueError):
+                    continue
+    for gap in skill_gaps:
+        if gap.get("skill_id") and gap["skill_id"] not in required:
+            try:
+                required[gap["skill_id"]] = float(gap.get("required_mastery", 0))
+            except (TypeError, ValueError):
+                continue
 
     recommendations = []
 
