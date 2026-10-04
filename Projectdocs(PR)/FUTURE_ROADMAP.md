@@ -1,20 +1,23 @@
 # 🚀 PathFinder — Future Roadmap
 
-## 📋 Current Status (Phase 10A, 2026-10-03) — LOCKED
+## 📋 Current Status (Phase 10R.6 audit, 2026-10-04)
 
-**Deployment platform research complete — Vercel + Render + Neon:**
+**Recovery cycle 10R.1–10R.5 merged (PRs #10–#14); deployment audit complete, live deploy BLOCKED on secrets:**
 
-- ✅ Frontend: Vercel (static `frontend/dist/`, SPA rewrite, `VITE_API_BASE_URL` → Render URL)
-- ✅ Backend: Render Free (`rootDir: backend`, `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, `/health`; 750 hrs/mo, 15-min idle spin-down, ~1 min cold start)
-- ✅ Database: Neon Free Postgres for prod (0.5 GB/project, 100 CU-hours, scale-to-zero 5 min, no card); local stays SQLite via env-aware `DATABASE_URL`
-- ✅ AI: Gemini primary + Groq fallback via provider abstraction; keys in host env only
+- ✅ Prerequisite engine repaired (10R.1: canonical contract, mastery-aware readiness, Kahn order, layered roadmap)
+- ✅ Learner persistence + DB correctness (10R.2: real `learner_id`, FK pragma, `create_all()`, no Alembic)
+- ✅ Assessment integrity (10R.3: server-resolved bar, canonical scoring, idempotent replay, answers-only submit)
+- ✅ JWT auth + ownership (10R.4/4A: register/login/me, 403/404, fail-closed `AUTH_SECRET_KEY`)
+- ✅ Test hardening (10R.5: full suite 83/83, typecheck + build green)
+- ✅ Deployment audit (10R.6: config verified, no app-code changes; `render.yaml` declares `AUTH_SECRET_KEY` as `sync: false` — value via Render dashboard only)
+- ⛔ Live deploy BLOCKED: no Neon `DATABASE_URL`, no `AUTH_SECRET_KEY`, no `GEMINI_API_KEY` available; SQLite does not prove PostgreSQL; no mock substituted
+- ✅ AI: Gemini-only in code (Groq fallback NOT wired — do not configure or plan on it)
 - ✅ CORS: env-driven `CORS_ORIGINS` (local defaults + deployed Vercel origin); never `["*"]`
 - ✅ Why not SQLite on Render Free: ephemeral FS loses SQLite on redeploy/restart/spin-down; Free cannot attach disks
 
 ```text
 GitHub → Vercel ──HTTPS──► Render (FastAPI) ──┬──► Neon Postgres
-                                              ├──► Gemini
-                                              └──► Groq
+                                               └──► Gemini (only; no Groq wired)
 LOCAL: FastAPI → SQLite | DEPLOYED: FastAPI → Neon
 ```
 
@@ -107,7 +110,7 @@ LOCAL: FastAPI → SQLite | DEPLOYED: FastAPI → Neon
 - Mastery is meaningful, not just average score
 
 ### 🔥 Priority 4: Make AI Explain the System
-**Goal:** Use Gemini/Groq for transparent explanations
+**Goal:** Use Gemini for transparent explanations (Groq fallback NOT wired — plan on Gemini only)
 
 **What to build:**
 - Natural language goal understanding (Phase 2B)
@@ -145,7 +148,7 @@ LOCAL: FastAPI → SQLite | DEPLOYED: FastAPI → Neon
 **Goal:** Natural language → Learner Profile
 
 **Features:**
-- Gemini/Groq integration for NL understanding
+- Gemini integration for NL understanding (done — Commit 3; no Groq provider wired)
 - Profile extraction from conversation
 - One-prompt onboarding (no forms)
 - Conversational interface
@@ -154,7 +157,7 @@ LOCAL: FastAPI → SQLite | DEPLOYED: FastAPI → Neon
 ```
 User: "I want GenAI Engineer in 6 months"
         ↓
-Gemini/Groq → LearnerProfile
+Gemini → LearnerProfile
         ↓
 Skill Gap Engine → Path
 ```
@@ -279,7 +282,7 @@ Predictive Recommendations
 
 ## 🛠️ Technical Roadmap
 
-### Immediate (Phase 9 → 10B)
+### Immediate (10R.6 → live deploy)
 - [x] Assessment system with skill mapping (done — Phase 5)
 - [x] Mastery calculation service (done — 30/70 blend, Phase 5)
 - [x] Path adaptation logic (done — Phase 6 orchestration + `cleared_skills`)
@@ -288,7 +291,10 @@ Predictive Recommendations
 - [x] Assessment UI + Tutor UI + adaptive links (done — 8E `77ee47d`, 8F `47a5d21`, 8G `c7a1551`)
 - [x] Testing + polish freeze check (done — Phase 9 `03d6eb2`, 14/14 sweep)
 - [x] Deployment platform research (done — Phase 10A locked: Vercel + Render + Neon)
-- [ ] DB-layer inspection + env-aware SQLite/Postgres config (next — Phase 10B)
+- [x] Recovery cycle (done — 10R.1 prerequisites, 10R.2 persistence, 10R.3 integrity, 10R.4/4A auth, 10R.5 hardening: 83/83)
+- [x] Deployment audit (done — 10R.6: config verified, zero code changes)
+- [ ] Secrets + Neon + Render + Vercel provisioning (BLOCKED — needs `DATABASE_URL`, `AUTH_SECRET_KEY`, `GEMINI_API_KEY`)
+- [ ] Live PostgreSQL verification + deployed smoke + demo package (Phases 10D–10N)
 
 ### Done since this list was written (Commit 5)
 - [x] Gemini profile extraction (`POST /api/profile/extract`)
@@ -297,19 +303,17 @@ Predictive Recommendations
 
 ### Short-term (V2 — Deployment)
 - [x] Deployment architecture locked (Phase 10A: Vercel + Render + Neon, SQLite-local/Postgres-prod)
-- [ ] Render backend deploy + Vercel frontend deploy + Neon wiring (Phases 10D–10H)
+- [x] Minimum auth (done — 10R.4/4A: JWT + ownership; OAuth/verification/reset deferred)
+- [ ] Render backend deploy + Vercel frontend deploy + Neon wiring (BLOCKED on secrets — 10R.6)
 - [ ] Deployed smoke + demo learner/reset + docs/screenshots/video/submission (Phases 10I–10N)
-- [ ] Groq fallback provider (currently Gemini-only; swap documented in `llm_service.py`)
-- [x] Natural language profile extraction (done — Commit 3)
-- [x] Resource recommendation engine (done — Commit 4)
-- [x] Basic progress tracking (done — Commit 5)
+- [ ] Groq fallback provider (NOT wired — Gemini-only in code; swap documented in `llm_service.py`, unbuilt)
 
 ### Medium-term (V3)
 - [x] React frontend foundation + dashboard + roadmap + skills (done — Phases 8A–8D on `main`)
-- [ ] Assessment UI (Phase 8E) + AI Tutor UI (8F) + adaptive experience (8G)
-- [ ] Multi-user authentication
+- [x] Assessment UI (done — Phase 8E) + AI Tutor UI (done — 8F) + adaptive experience (done — 8G)
+- [x] Minimum multi-user authentication (done — 10R.4 JWT; OAuth/refresh/verification deferred)
 - [ ] Dynamic resource discovery
-- [ ] Assessment question banks
+- [ ] Larger assessment question banks (current: 20 questions / 6 skills)
 
 ### Long-term (V4+)
 - [ ] ML-based recommendations
@@ -328,10 +332,10 @@ Predictive Recommendations
 - ✅ Weaknesses are acknowledged honestly
 
 ### For V2
-- [ ] Natural language onboarding works
-- [ ] AI explanations are clear
-- [ ] Resource recommendations are useful
-- [ ] Progress tracking is accurate
+- [x] Natural language onboarding works (`POST /api/profile/extract` via Gemini)
+- [x] AI explanations are clear (Phase 7 tutor/explain + 8F UI)
+- [x] Resource recommendations are useful (Commit 4 matcher + 8C/8D UI)
+- [x] Progress tracking is accurate (Commit 5 + Phases 5–6, 83/83 suite)
 
 ### For V3+
 - [ ] 100+ active users
@@ -350,7 +354,7 @@ Predictive Recommendations
 - **V4:** Dynamic discovery, unlimited resources
 
 ### User Scaling
-- **V1:** Single demo user
+- **V1:** JWT multi-learner auth (10R.4) on a curated KB; demo-scale users
 - **V2:** 10 beta users
 - **V3:** 100 users
 - **V4:** 1000+ users
@@ -390,10 +394,10 @@ Predictive Recommendations
 **PathFinder V1** demonstrates the core innovation: adaptive, prerequisite-aware learning paths that continuously recalculate based on demonstrated mastery.
 
 **Future versions** will add:
-- AI-powered onboarding
 - Dynamic resource recommendations
-- Advanced progress tracking
 - ML-based personalization
+- OAuth/verification/password-reset identity
+- Live cloud deployment (blocked on secrets — 10R.6)
 
 **The architecture is built to scale. The data and features need to grow with user feedback.**
 

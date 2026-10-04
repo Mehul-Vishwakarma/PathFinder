@@ -1,5 +1,5 @@
 # PathFinder Delivery Skill — Professional Commit Checklist
-> **Published on GitHub:** This file is the GitHub-tracked delivery checklist. Local canonical (gitignored) is `.opencode/skills/pathfinder-delivery/SKILL.md`. **Last synced:** 2026-10-01.
+> **Published on GitHub:** This file is the GitHub-tracked delivery checklist. Local canonical (gitignored) is `.opencode/skills/pathfinder-delivery/SKILL.md`. **Last synced:** 2026-10-04 (10R.1–10R.5 merged PRs #10–#14, 83/83 suite; 10R.6 deployment audit complete, live deploy blocked on secrets).
 > Delivery protocol: **BEFORE** (Inspect 4) → **DURING** (Preserve 6) → **AFTER A-G** (CODE/DATA/TESTS/SECURITY/DOCUMENTATION/GIT/INTERVIEW). See local `.opencode` §0 for authoritative A-G table when working locally.
 
 > Use this at **every** phase/commit. Copy the checklist into your prompt to Muse Spark so nothing is forgotten.

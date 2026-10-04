@@ -353,7 +353,22 @@ Profile → gaps → path → assessment → mastery → adaptation → explanat
 
 ## 15. Phase 10A Addendum — Deployment Research Locked (2026-10-03)
 
-Locked free/no-card prod boundary: Vercel (static dist) → Render Free (FastAPI `$PORT`, `/health`) → Neon Free Postgres (0.5 GB, 100 CU-hrs) + Gemini/Groq; local stays SQLite via `DATABASE_URL`. Render Free ephemeral FS ⇒ SQLite unsafe on Render (lost on restart; no disks on Free). CORS via `CORS_ORIGINS`; secrets in host env only. Next: 10B inspect `database.py`/models/seed → env-aware config → safe migrate → deploy. Full workflows + diagrams: root `README.md` Phase 10A section.
+Locked free/no-card prod boundary: Vercel (static dist) → Render Free (FastAPI `$PORT`, `/health`) → Neon Free Postgres (0.5 GB, 100 CU-hrs) + Gemini (Groq fallback NOT wired — Gemini-only in code). Local stays SQLite via `DATABASE_URL`. Render Free ephemeral FS ⇒ SQLite unsafe on Render (lost on restart; no disks on Free). CORS via `CORS_ORIGINS`; secrets in host env only. Next: 10B inspect `database.py`/models/seed → env-aware config → safe migrate → deploy. Full workflows + diagrams: root `README.md` Phase 10A section.
+
+## 16. Phase 10R Recovery + 10R.6 Deployment Audit (2026-10-04)
+
+### What changed since §15
+
+- **10R.1 (PR #10)** — prerequisite engine repaired: canonical `{skill_id, prerequisite_skill_id}` contract, mastery-aware readiness from career bars, Kahn topological ordering, dependency-layered roadmap phases.
+- **10R.2 (PR #11)** — `/profile/create` persists the `Learner` row + seeds `MasteryHistory`; SQLite `PRAGMA foreign_keys=ON`; `require_learner` 404s; `create_all()` retained, no Alembic.
+- **10R.3 (PR #12)** — server-resolved `required_mastery` (client field removed); canonical scoring helpers; idempotent submit replays stored numbers; answers-only submit contract.
+- **10R.4 + 10R.4A (PR #13)** — JWT auth (`register`/`login`/`me`, bcrypt, HS256) + ownership (403 identity / 404 resource); fail-closed secret handling (`AUTH_SECRET_KEY` required outside `APP_ENV=development`).
+- **10R.5 (PR #14)** — test hardening; full suite **83/83**, frontend typecheck + build green.
+- **10R.6 audit** — deployment config verified at the 10R.5 merge with no app-code changes (only `render.yaml` `AUTH_SECRET_KEY` declaration + docs); live Neon/Render/Vercel deploy BLOCKED on secrets (`DATABASE_URL`, `AUTH_SECRET_KEY`, `GEMINI_API_KEY` unavailable here). SQLite does not prove PostgreSQL; no mock substituted.
+
+### Profile contract today (unchanged schema, new guarantees)
+
+`LearnerProfile` fields are as specified in §2–§5. Since 10R.2, `POST /api/profile/create` returns a real persisted `learner_id`; since 10R.4 it accepts optional `email` + `password` and returns `access_token` when a credential is established. `POST /api/profile/extract` (Gemini-only; no Groq provider in code) is stateless and stays public.
 
 ## 9. Git
 

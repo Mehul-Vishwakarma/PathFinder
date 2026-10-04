@@ -51,11 +51,11 @@ Anticipated questions from judges and how to answer them.
 
 ### Q7: "What are the weaknesses of PathFinder?"
 **A:** (Honest assessment)
-1. **Limited data:** V1 uses ~50 skills, ~20 resources (curated, not dynamic)
+1. **Limited data:** V1 uses 77 skills, 8 curated resources, 20 assessment questions across 6 skills (curated, not dynamic)
 2. **Rule-based personalization:** Explicit scoring, not ML learning from thousands
-3. **Single demo learner:** No multi-user authentication in V1
+3. **Prototype-grade identity:** JWT multi-learner auth landed (10R.4: register/login/me + ownership) — no OAuth, verification, or reset
 4. **Static resources:** Curated only, not real-time discovery
-5. **Small assessments:** 10 questions per skill (could be larger)
+5. **Small assessments:** 20-question bank (attempts take 1–10 questions)
 6. **Individual adaptation only:** Doesn't learn patterns across population
 
 ### Q8: "How do you address these weaknesses?"
@@ -63,9 +63,9 @@ Anticipated questions from judges and how to answer them.
 
 ### Q9: "Is this a prototype or production-ready?"
 **A:** This is a **functional prototype** that demonstrates the core adaptive loop. We've prioritized:
-- ✅ Working: Skill Gap → Recommendation → Path → Resources → Roadmap → Progress → Dashboard → Certificate → Assessment → Mastery update → Adaptive recalc → React UI (dashboard, roadmap, skills on `main`)
-- 🔄 In Progress: Assessment UI (8E) → AI Tutor UI (8F) → adaptive experience (8G)
-- 📋 Planned: Dynamic resources, multi-user, advanced analytics
+- ✅ Working: Skill Gap → Recommendation → Path → Resources → Roadmap → Progress → Dashboard → Certificate → Assessment → Mastery update → Adaptive recalc → React UI (dashboard, roadmap, skills, assessment, tutor) → JWT auth + ownership → 83/83 suite
+- ⛔ Blocked on secrets: live Neon/Render/Vercel deploy + PostgreSQL verification (10R.6 audit; no mock substituted)
+- 📋 Planned: Dynamic resources, OAuth-grade identity, advanced analytics
 
 The architecture is production-ready; the data and features need scaling.
 
@@ -92,7 +92,7 @@ If a learner wants RAG but hasn't mastered Embeddings, PathFinder recommends the
 
 ### Q12: "How does the adaptive loop work?"
 **A:** 
-1. Learner takes assessment (10 questions per skill)
+1. Learner takes assessment (1–10 questions from the 20-question bank covering 6 skills)
 2. System calculates mastery score
 3. Mastery updates in profile
 4. Skill gaps recalculate
@@ -103,11 +103,11 @@ This Learn → Assess → Adapt → Repeat cycle is the core innovation.
 
 ### Q13: "What's the technology stack?"
 **A:**
-- **Backend:** FastAPI + SQLAlchemy + SQLite
+- **Backend:** FastAPI + SQLAlchemy (SQLite local, Neon Postgres in prod via `DATABASE_URL`) + JWT auth (bcrypt/HS256)
 - **Validation:** Pydantic (ensures reliable structured data)
-- **AI:** Gemini/Groq for natural language understanding (Phase 2B)
-- **Knowledge:** Curated JSON files with skill graph
-- **Future:** React frontend, dynamic resources, ML models
+- **AI:** Gemini for NL understanding/explanation/tutoring (no Groq provider wired)
+- **Knowledge:** Curated JSON files with skill graph (77 skills, 5 careers, 65 prerequisites)
+- **Frontend:** React 18 + Vite + TypeScript (displays backend results only)
 
 ---
 
@@ -120,7 +120,7 @@ This Learn → Assess → Adapt → Repeat cycle is the core innovation.
 3. System identifies skill gaps
 4. Personalized learning path generated
 5. Learner studies first topic
-6. Takes assessment (10 questions)
+6. Takes assessment (a few questions on the first gap skill)
 7. Mastery updates (30% → 80%)
 8. Roadmap adapts (next topic changes)
 9. AI explains: "You mastered LLM, now you're ready for Vector DB"
@@ -140,18 +140,18 @@ This Learn → Assess → Adapt → Repeat cycle is the core innovation.
 ## 🚀 Future Questions
 
 ### Q17: "What comes next after this prototype?"
-**A:** Prioritized roadmap (updated Phase 6, 2026-10-01):
-1. **Done:** AI goal understanding (`POST /api/profile/extract` via Gemini), resource recommendations (Commit 4), progress tracking + dashboard + notifications + certificate (Commit 5), assessment engine with quiz mastery updates (`62969c5`), adaptive roadmap recalculation (`39d5875`), AI tutor routes (Phase 7), React frontend 8A foundation + 8B dashboard + 8C roadmap + 8D skills (on `main`)
-2. **Phase 8E:** Assessment UI
-3. **Phase 8F–8G + deployment:** AI Tutor UI, adaptive experience, cloud deploy
+**A:** Prioritized roadmap (updated 10R.6, 2026-10-04):
+1. **Done:** AI goal understanding (`POST /api/profile/extract` via Gemini), resource recommendations (Commit 4), progress tracking + dashboard + notifications + certificate (Commit 5), assessment engine with quiz mastery updates (`62969c5`), adaptive roadmap recalculation (`39d5875`), AI tutor routes (Phase 7), React frontend 8A–8G (on `main`), recovery cycle 10R.1–10R.5 (PRs #10–#14, 83/83 suite), deployment audit 10R.6
+2. **Blocked on secrets:** live Neon/Render/Vercel deploy + PostgreSQL verification
+3. **Later:** dynamic resources, OAuth-grade identity, ML-based learner models
 
 ### Q18: "How would this scale to thousands of users?"
 **A:** Architecture supports scaling:
-- Database can migrate to PostgreSQL
-- AI extraction can handle concurrent users
+- Database is env-aware (`DATABASE_URL` → Neon Postgres in prod; live verification pending — 10R.6)
+- Stateless JWT auth per learner; AI extraction handles concurrent users
 - Resource catalog can become dynamic (web crawling)
 - ML models can learn from population data
-- Frontend can be deployed to cloud
+- Frontend deploys as static build (Vercel) against the Render API
 
 ### Q19: "What's the business model?"
 **A:** Potential models:
@@ -194,8 +194,8 @@ This Learn → Assess → Adapt → Repeat cycle is the core innovation.
 |----------|------------------|
 | What is it? | Adaptive learning system that recalculates paths based on mastery |
 | What's unique? | Personalized + Prerequisite-aware + Adaptive |
-| What's built? | Skill Gap → Recommendation → Path → Resources → Roadmap → Progress → Assessment → Mastery update → Adaptive recalc |
-| What's next? | Assessment UI (8E) → Tutor UI (8F) → adaptive experience (8G) |
+| What's built? | Skill Gap → Recommendation → Path → Resources → Roadmap → Progress → Assessment → Mastery update → Adaptive recalc → Auth → React UI (83/83) |
+| What's next? | Live deploy (blocked on secrets) → PostgreSQL verification → demo package |
 | Main weakness? | Limited data (V1 uses curated knowledge base) |
 | How to address? | Architecture scales to dynamic discovery later |
 | What's the demo? | Full loop: Profile → Gap → Path → Learn → Test → Adapt → Explain |

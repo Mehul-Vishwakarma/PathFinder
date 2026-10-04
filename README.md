@@ -2,6 +2,16 @@
 
 AI-Powered Personalized Learning Path Recommender
 
+## 🟢 CURRENT STATUS (2026-10-04) — Recovery complete, deployment audit done, live deploy blocked on secrets
+
+- **10R.1 (PR #10)** prerequisite engine repaired — canonical `{skill_id, prerequisite_skill_id}` contract, mastery-aware readiness, Kahn ordering, dependency-layered roadmap.
+- **10R.2 (PR #11)** `/profile/create` persists `Learner` + seeds `MasteryHistory`; SQLite FK pragma ON; `create_all()` retained, no Alembic.
+- **10R.3 (PR #12)** server-resolved `required_mastery`; canonical scoring helpers; idempotent submit replays stored numbers.
+- **10R.4 + 10R.4A (PR #13)** JWT auth (`register`/`login`/`me`, bcrypt, HS256) + ownership (403/404); fail-closed `AUTH_SECRET_KEY` (never `APP_ENV=development` in prod).
+- **10R.5 (PR #14)** test hardening — full suite **83/83**, frontend typecheck + build green.
+- **10R.6 audit** — config verified at the 10R.5 merge, no app-code changes (only `render.yaml` `AUTH_SECRET_KEY` declaration + docs). Live Neon/Render/Vercel deploy **BLOCKED**: no `DATABASE_URL`, `AUTH_SECRET_KEY`, or `GEMINI_API_KEY` available; SQLite does not prove PostgreSQL; no mock substituted, no security weakened. Details: `StepsDone.md` (10R entries), `backend/docs/PHASE_10R*.md`.
+- **AI is Gemini-only** — no Groq provider exists in code; do not configure `GROQ_API_KEY` as if fallback works.
+
 ## 🟢 PHASE 8A — React Frontend Foundation
 
 **Status**: Frontend foundation complete ✅ — a React + Vite + TypeScript shell that consumes the existing FastAPI backend. Dashboard landed in Phase 8B (`756f536`; on `main` as `cd98c87`); roadmap landed in 8C, skills in 8D; remaining modules land in Phases 8E–8G.
@@ -144,15 +154,16 @@ Scripts: `npm run dev`, `npm run build` (typechecks with `tsc -b` then builds), 
                                              │
                               ┌──────────────┼──────────────┐
                               │              │              │
-                              ▼              ▼              ▼
-                           Neon          Gemini          Groq
-                         PostgreSQL       Primary        Fallback
+                               ▼              ▼
+                            Neon          Gemini
+                          PostgreSQL     (primary;
+                                       Groq fallback NOT wired)
 ```
 
 - **Frontend**: Vercel (static `frontend/dist/` from `npm run build`; SPA rewrite via `frontend/vercel.json`; `VITE_API_BASE_URL` points at Render URL — never hardcode localhost in prod).
 - **Backend**: Render Free (`rootDir: backend`, `pip install -r requirements.txt`, `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, `healthCheckPath: /health`; see `render.yaml`). 750 hrs/month, spins down after 15 min idle, ~1 min cold start — acceptable for demo, must be disclosed.
 - **Database**: Neon Free PostgreSQL for deployed env (0.5 GB/project, 100 CU-hours, scale-to-zero 5 min, no card — plenty for learners/skills/progress/mastery/assessments/activities). Local dev stays SQLite. `DATABASE_URL` + `psycopg` env-aware config required; business logic untouched.
-- **AI**: Gemini primary + Groq fallback preserved via existing provider abstraction; keys only in host env vars (`GEMINI_API_KEY`, `GROQ_API_KEY`), never in git.
+- **AI**: Gemini only — no Groq provider exists in code (`LLMService` is Gemini-only; "fallback" appears in old docs only). Key only in host env var (`GEMINI_API_KEY`), never in git, never in frontend.
 - **CORS**: env-driven (`CORS_ORIGINS` in `backend/app/main.py` + `render.yaml`) — local origins by default, deployed Vercel origin appended in prod; never `allow_origins=["*"]`.
 
 **Why not SQLite on Render Free:**
@@ -181,7 +192,7 @@ Render docs: Free web services have an ephemeral filesystem — local SQLite los
         ↓
 10F  Connect frontend ↔ backend (VITE_API_BASE_URL + CORS_ORIGINS)
         ↓
-10G  Configure Gemini/Groq/DATABASE_URL secrets
+10G  Configure Gemini/DATABASE_URL/AUTH_SECRET_KEY secrets (Render dashboard only, never in git)
         ↓
 10H  Verify Postgres persistence (restart-safe demo learner)
         ↓
@@ -261,7 +272,7 @@ FastAPI (Render)
       ↓
 Deterministic engines (gaps · prereqs · roadmap · mastery · adaptation)
       ↓
-Neon PostgreSQL        Gemini (primary) / Groq (documented fallback)
+Neon PostgreSQL        Gemini (only provider; no Groq fallback in code)
 
 LLM explains ← never decides (gaps, mastery, roadmap order, priorities
 come from the deterministic backend).
@@ -562,7 +573,10 @@ This modular design ensures:
 
 ### API Endpoints
 
-- `POST /api/profile/create` - Create/validate learner profile (Phase 2A)
+- `POST /api/auth/register` - Register learner + credential → bearer token (Phase 10R.4)
+- `POST /api/auth/login` - Login → bearer token, generic 401 (Phase 10R.4)
+- `GET /api/auth/me` - Current learner from token, no password hash (Phase 10R.4)
+- `POST /api/profile/create` - Create/validate learner profile (Phase 2A; persists since 10R.2)
 - `POST /api/profile/extract` - Natural language → LearnerProfile via Gemini (Phase 2B, Commit 3)
 - `POST /api/path/generate` - Skill gaps → recommendations → learning path + `resources[]` + `roadmap` (optional `target_career`, `hours_per_week`, `learner_level`, `learning_preference`, `max_hours`, `resource_limit` — Commit 5)
 - `POST /api/assessment/start` - Start skill quiz, answers never leaked (Phase 5)

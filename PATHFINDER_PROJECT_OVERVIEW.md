@@ -1,6 +1,6 @@
 # 🧠 PathFinder Project Overview
 
-> **Status (2026-10-03): Phases 8A–8G + Phase 9 merged — full React app (foundation + dashboard + roadmap + skills + assessment + tutor + adaptive links), backend sweep 14/14 green. Phase 10A deployment research LOCKED — Vercel + Render + Neon. Next: Phase 10B inspect DB layer → env-aware Postgres config.**
+> **Status (2026-10-04): Recovery cycle 10R.1–10R.5 merged (PRs #10–#14) — prerequisite engine, DB persistence, assessment integrity, JWT auth + ownership, secret hardening, test hardening. Full suite 83/83, frontend typecheck + build green. Phase 10R.6 deployment audit complete — backend/frontend packaging verified locally, live Neon/Render/Vercel deploy BLOCKED on secrets (no mock substituted). SQLite tests do not prove PostgreSQL; live verification pending.**
 
 ## 🔥 What Makes PathFinder Different
 
@@ -56,9 +56,9 @@
 |---|----------|------------|--------|
 | 1 | **Limited real-world data** | **77 canonical skills**, 70 career-skill rows (5 careers fully mapped), 65 prerequisites, JSON assessments | Recommendations limited to provided knowledge |
 | 2 | **Rule-based personalization** | Explicit scoring system | Not an ML model learning from thousands |
-| 3 | **Single demo learner** | No authentication/multi-user | Prototype-only limitation |
+| 3 | **Single demo learner** | JWT auth landed (10R.4): register/login/`/me`, multi-learner rows + ownership (403 identity / 404 resource). No OAuth/verification/reset — still prototype-grade identity |
 | 4 | **Static resources** | Curated only, no dynamic discovery | Quality depends on catalog freshness |
-| 5 | **Small assessments** | 10 questions per assessment | Could get lucky on several questions |
+| 5 | **Small assessments** | 20-question bank across 6 canonical skills; attempts take 1–10 questions | Could get lucky on a short quiz |
 | 6 | **Not deeply learned** | Adapts to current learner only | No population-level learning patterns |
 | 7 | **Limited scope** | Excluded many features | Fair to call it a prototype |
 
@@ -86,7 +86,7 @@
 - PathFinder can identify: *"Overall 8/10 but weak specifically in context windows"*
 
 ### 🔥 Priority 4: Make the AI explain the system
-- Use Gemini/Groq integration
+- Use Gemini integration (Groq fallback is not wired — do not plan on it for V1)
 - Example: User asks *"Why am I learning Vector DB now?"* → PathFinder explains based on goal, mastery, prerequisites
 
 ### 🔥 Priority 5: Polish the demo, not everything
@@ -188,8 +188,7 @@ Free/no-card-friendly production boundary — local stays SQLite, deployed uses 
 ```text
 GitHub → Vercel (React+Vite dist) ──HTTPS──► Render Free (FastAPI, $PORT, /health)
                                                   ├──► Neon Free Postgres (0.5 GB, 100 CU-hrs, scale-to-zero 5 min)
-                                                  ├──► Gemini (primary)
-                                                  └──► Groq (fallback)
+                                                  └──► Gemini (primary; Groq fallback is NOT wired — docs-only, do not configure)
 ```
 
 ```text
@@ -197,7 +196,7 @@ LOCAL:  FastAPI → SQLite (pathfinder.db)
 DEPLOYED: FastAPI → Neon Postgres (DATABASE_URL)
 ```
 
-Why: Render Free has an ephemeral filesystem — SQLite is lost on redeploy/restart/spin-down, and Free cannot attach disks. Cold start ~1 min after 15 min idle (demo disclosure). Secrets (`GEMINI_API_KEY`, `GROQ_API_KEY`, `DATABASE_URL`) live in host env vars; CORS via `CORS_ORIGINS`. V1 guard: no auth/mobile/Qdrant/RAG-overhaul/k8s/microservices.
+Why: Render Free has an ephemeral filesystem — SQLite is lost on redeploy/restart/spin-down, and Free cannot attach disks. Cold start ~1 min after 15 min idle (demo disclosure). Secrets (`GEMINI_API_KEY`, `DATABASE_URL`, `AUTH_SECRET_KEY`) live in host env vars, never in git; `render.yaml` carries no secret values (`AUTH_SECRET_KEY` declared `sync: false` since 10R.6 — value via Render dashboard only). CORS via `CORS_ORIGINS`. V1 guard: no OAuth/mobile/Qdrant/RAG-overhaul/k8s/microservices.
 
 Demo cause → effect that Phase 10 must prove:
 

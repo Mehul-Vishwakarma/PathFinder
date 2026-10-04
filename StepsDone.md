@@ -1,4 +1,4 @@
-# Steps Done - PathFinder Backend Foundation
+﻿# Steps Done - PathFinder Backend Foundation
 
 ## 🟢 PHASE 6 — Adaptive Roadmap Recalculation — DONE (2026-10-01, `39d5875`)
 
@@ -638,16 +638,16 @@ Referential integrity: every `career_skills.skill_id` and every `prerequisites.*
 
 **Interview prep:** `backend/docs/INTERVIEW_PREP_COMMIT3.md` (32 Q&A) + `INTERVIEW:` inline comments in 4 files.
 
-## Next Steps
+## Next Steps (historical list — all complete as of 10R.5; current state: 10R.6 audit, deploy blocked on secrets)
 
-- Populate data files (careers.json, skills.json, prerequisites.json) with real data
-- Create frontend components for user skill input and path visualization
-- Implement full prerequisite tracking in database
-- Add more skill domains beyond Phase 1C
-- **Test API endpoints with sample data** ✅ (verified at http://127.0.0.1:8000)
-- Extend LLM integration for natural language goal understanding
-- Build React UI components for skill input and path visualization
-- Implement progress tracking and adaptation features
+- Populate data files (careers.json, skills.json, prerequisites.json) with real data ✅ (77-skill catalog, 5 careers, 65 prereqs)
+- Create frontend components for user skill input and path visualization ✅ (Phases 8A–8G)
+- Implement full prerequisite tracking in database ✅ (10R.1 repair)
+- Add more skill domains beyond Phase 1C ✅ (10 domains in catalog)
+- **Test API endpoints with sample data** ✅ (83/83)
+- Extend LLM integration for natural language goal understanding ✅ (extract/tutor/explain via Gemini)
+- Build React UI components for skill input and path visualization ✅ (8A–8G)
+- Implement progress tracking and adaptation features ✅ (Commit 5, Phases 5–6)
 
 ---
 
@@ -1268,7 +1268,7 @@ prerequisites
         Prerequisites
 ```
 
-## Delayed Tables
+## Delayed Tables (historical — all landed: progress/activity/mastery in Commit 5, assessments in Phase 5, auth columns in 10R.4)
 
 The following tables will be added later (not yet created):
 
@@ -1674,12 +1674,11 @@ React + Vite + TS shell (8A c84d2db) consuming the FastAPI backend via centraliz
 
 ## Phase 10A Deployment Platform Research — LOCKED (2026-10-03)
 
-Locked free/no-card architecture: Vercel (React+Vite static dist) → Render Free (FastAPI, uvicorn $PORT, /health) → Neon Free Postgres (0.5 GB/project, 100 CU-hours, scale-to-zero 5 min) + Gemini primary / Groq fallback. Local dev stays SQLite; prod uses DATABASE_URL env-aware config (business logic untouched). CORS via CORS_ORIGINS env; secrets never in git.
+Locked free/no-card architecture: Vercel (React+Vite static dist) → Render Free (FastAPI, uvicorn $PORT, /health) → Neon Free Postgres (0.5 GB/project, 100 CU-hours, scale-to-zero 5 min) + Gemini primary (no Groq wired — docs-only). Local dev stays SQLite; prod uses DATABASE_URL env-aware config (business logic untouched). CORS via CORS_ORIGINS env; secrets never in git.
 
 ```text
 GitHub → Vercel (frontend) ──HTTPS──► Render (FastAPI) ──┬──► Neon Postgres
-                                                         ├──► Gemini
-                                                         └──► Groq
+                                                         └──► Gemini
 ```
 
 Why not SQLite on Render Free:
@@ -1720,3 +1719,36 @@ Execution order: 10A freeze+research (DONE) → 10B inspect DB layer → 10C arc
 - Follow-up fix (same phase, pre-merge review): `recommend_skills()` built mastery bars from `skill_gaps` only, so a mastered prerequisite (gap 0, absent from gaps) fell back to 70.0 instead of its career bar (e.g. statistics 65 vs required 60 looked blocked). Now takes optional `career_requirements` (all 3 callers pass it); thresholds match gap/path layers. Regression test t11 (req 60 / mastery 65 / no gap -> ready; 55 -> blocked). Verified: new tests 11/11, pytest 24 pass + 1 known pre-existing contamination failure, Phase 7 4/4, typecheck + build PASS.
 - Verified: new `tests/test_phase10r1_prerequisites.py` 10/10 PASS (pure unit, no DB); pytest 23 pass + 1 known pre-existing contamination failure (phase6 test_2 row count on shared dev DB, fails on main too); Phase 7 4/4; frontend typecheck + build PASS, no frontend changes needed.
 
+## Phase 10R.2 Learner Persistence + Database Correctness (PR #11)
+
+- `/profile/create` returned a Pydantic echo without persisting. Now persists a `Learner` row, seeds `MasteryHistory` from self-assessed skills, returns a real `learner_id`.
+- SQLite FKs were silently unenforced: `PRAGMA foreign_keys=ON` on every SQLite connection (engine `connect` event); PostgreSQL unaffected (native enforcement). Endpoints receiving `learner_id` 404 via `require_learner` before any read/write.
+- `create_all()` retained for V1 (no prod DB to migrate; revisit at first post-deploy schema change). No Alembic. Ownership model documented: relational DB = learner state, curated JSON = catalog.
+- Tests: `tests/test_phase10r2_database.py` on isolated temp DBs (t1 persistence, t2 round trip, t3 invalid learner → 404 across 9 endpoints, t4 FK rejects orphan, t5 fresh-DB end-to-end, t6 two-learner isolation) + `tests/conftest.py` redirects the whole pytest session to a temp DB (fixes Phase 6 test_2 contamination without touching Phase 6 logic).
+- Live PostgreSQL explicitly UNVERIFIED (static checks only: URL normalization, SQLite-only `check_same_thread`, `pool_pre_ping`, `psycopg2-binary`, portable types). Full doc: `backend/docs/PHASE_10R2_DATABASE.md`.
+
+## Phase 10R.3 Assessment Integrity (PR #12)
+
+- Client-controlled `required_mastery` removed from `AssessmentStartRequest`; server resolves the bar from `career_skills.json` via `load_career_requirements()` (same rows adaptation/recommendation use), default 70.0, unknown career → 404.
+- Scoring consolidated into canonical helpers (`calculate_percentage`, `calculate_mastery` = `0.3*prev + 0.7*pct`, `mastery_gaps`, `stored_result_payload`); resubmit replays STORED numbers with `feedback=[]` (no double mastery write); `GET /{id}` and `/result` share the persisted snapshot count.
+- Submit accepts answers only — score/mastery/gaps/status derived server-side, extras ignored; invalid question → 400. `+10 cap 100` resource-completion updater untouched (separate domain). No auth/ownership in this phase (deferred to 10R.4).
+- Tests: `tests/test_phase10r3_assessment.py` (bar ignored, JSON bar + 404, fake score/mastery ignored, bad qid 400, resubmit replay + single history row, GET==submit, blend, formula lock). Full doc: `backend/docs/PHASE_10R3_ASSESSMENT.md`.
+
+## Phase 10R.4 Minimum Auth + Ownership, 10R.4A Secret Hardening (PR #13)
+
+- `POST /api/auth/register` (learner + credential → bearer token), `/login` (generic 401, no enumeration), `GET /api/auth/me` (no `password_hash` anywhere). bcrypt passwords, HS256 JWT `{sub, iat, exp}` only, 24h default expiry.
+- All learner-state routes behind `get_current_learner` (401, no fallback learner); client `learner_id` never trusted (403 on mismatch); another learner's assessment ids read 404 (no existence leak). Scoring/mastery/adaptation math untouched.
+- 10R.4A: `resolve_auth_secret()` — configured `AUTH_SECRET_KEY` wins in any env; `APP_ENV=development` → random ephemeral (warning, tokens die on restart); anything else (incl. unset) → `AuthSecretError` fail-closed at import. No hardcoded secret. Never set `APP_ENV=development` in a shared deploy.
+- Tests: `tests/test_phase10r4_security.py` 15/15 (401 sweep, token forgery/expiry, A→A/B→B, 403/404 matrix, deleted-learner 401, payload shape, bcrypt, secret round-trip, fail-closed, no-hardcoded-secret scan). Legacy suites got bearer wiring only, assertions byte-identical. Full doc: `backend/docs/PHASE_10R4_SECURITY.md`.
+
+## Phase 10R.5 Test Hardening (PR #14, merged `5d1ae1a`)
+
+- `tests/test_phase10r5_hardening.py`: integration + regression coverage locked in. Full suite **83/83 PASS** (3× repeatable via temp-DB `conftest.py`); frontend `npm run typecheck` + `npm run build` PASS; secret scan (tracked files) PASS.
+
+## Phase 10R.6 Deployment Audit (2026-10-04) — BLOCKED on secrets, no app-code changes
+
+- Verified on `main` at 10R.5 merge (`5d1ae1a`): 83/83 pytest, typecheck + build (83 modules) green. `backend/run.bat` / `frontend/run.bat` untracked, left alone.
+- `render.yaml` updated (only config change): declares `PYTHON_VERSION 3.13.0`, pip build, `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, `/health`, `GEMINI_API_KEY`/`DATABASE_URL`/`CORS_ORIGINS`/`AUTH_SECRET_KEY` as `sync: false` (no values — secrets via Render dashboard only, never in git). Never set `APP_ENV=development` in prod.
+- Findings: Gemini-only in code (no Groq wired — do not configure `GROQ_API_KEY` as if fallback works); CORS env-driven (no `["*"]`); `/health` + `/` public, leak-free; 10 portable tables via `create_all()` + `ensure_auth_columns()`; no Alembic (deliberate V1).
+- Local prod-like smoke (fresh `sqlite://`, test secret, re-run during 10R.6 finalize): register → 200, `/me` → 200, wrong/missing/malformed token → 401, assessment start (own) → 200, cross-learner assessment start → 403. "Local PostgreSQL unavailable; live PostgreSQL verification will be performed after deployment" — SQLite does NOT prove PG compat.
+- STOP: no Neon `DATABASE_URL`, no `AUTH_SECRET_KEY`, no `GEMINI_API_KEY`, no Render/Vercel credentials in this environment. Steps 10–20 (deploy + live auth/IDOR/product/prereq/assessment/AI/UI/error verification) pending. No mock substituted; no security weakened to "make deployment work".
