@@ -1,7 +1,11 @@
 # INTERVIEW PREP: See backend/docs/INTERVIEW_PREP_COMMIT3.md — API & Validation Layers section
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import ValidationError
+from sqlalchemy.orm import Session
 
+from app.api.deps import require_learner
+from app.db.database import get_db
+from app.models import Learner, MasteryHistory
 from app.schemas.profile import LearnerProfile
 
 
@@ -12,13 +16,69 @@ router = APIRouter(
 
 
 @router.post("/create")
-def create_profile(profile: LearnerProfile):
+def create_profile(profile: LearnerProfile, db: Session = Depends(get_db)):
+    # INTERVIEW: Phase 10R.2 — /profile/create now PERSISTS the learner.
+    # LearnerProfile (Pydantic) validates the request; the Learner row
+    # (relational source of truth) is written here, and any self-assessed
+    # skills seed MasteryHistory so adaptation has a baseline on first read.
+    # Catalog data (careers, prerequisites, resources) stays in curated JSON —
+    # only learner-owned state is relational.
+    learner = Learner(
+        name=(profile.name or "Learner").strip() or "Learner",
+        goal=profile.goal_description or f"Prepare for {profile.target_career}",
+        experience_level=profile.experience_level or "beginner",
+        hours_per_week=float(profile.hours_per_week if profile.hours_per_week is not None else 10.0),
+        deadline_months=0,
+    )
+    db.add(learner)
+    db.flush()  # assign learner.id before writing child rows
+
+    for skill in profile.skills:
+        db.add(
+            MasteryHistory(
+                learner_id=learner.id,
+                skill_id=skill.skill_id,
+                mastery=float(skill.mastery),
+                source="self_assessment",
+            )
+        )
+
+    db.commit()
+    db.refresh(learner)
 
     return {
         "message": "Learner profile created successfully",
-        "profile": profile
+        "learner_id": learner.id,
+        "profile": profile,
     }
 
+
+@router.get("/{learner_id}")
+def get_profile(learner_id: int, db: Session = Depends(get_db)):
+    # INTERVIEW: profile round trip — read back persisted learner state.
+    learner = require_learner(db, learner_id)
+
+    mastery_rows = (
+        db.query(MasteryHistory)
+        .filter(MasteryHistory.learner_id == learner_id)
+        .all()
+    )
+
+    return {
+        "learner_id": learner.id,
+        "name": learner.name,
+        "goal": learner.goal,
+        "experience_level": learner.experience_level,
+        "hours_per_week": learner.hours_per_week,
+        "skills": [
+            {
+                "skill_id": row.skill_id,
+                "mastery": row.mastery,
+                "source": row.source,
+            }
+            for row in mastery_rows
+        ],
+    }
 
 @router.post("/extract")
 def extract_profile(payload: dict):

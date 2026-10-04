@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.api.deps import require_learner
 from app.db.database import get_db
 from app.schemas.ai_tutor import AIExplainRequest, AITutorRequest, AIResponse
 from app.services.ai.ai_context import build_context
@@ -58,6 +59,7 @@ Rules:
 
 @router.post("/explain", response_model=AIResponse)
 def explain(request: AIExplainRequest, db: Session = Depends(get_db)):
+    require_learner(db, request.learner_id)
     try:
         context = build_context(db, request.learner_id, request.target_career, request.skill_id)
     except ValueError as e:
@@ -68,6 +70,7 @@ def explain(request: AIExplainRequest, db: Session = Depends(get_db)):
 
 @router.post("/tutor", response_model=AIResponse)
 def tutor(request: AITutorRequest, db: Session = Depends(get_db)):
+    require_learner(db, request.learner_id)
     try:
         context = build_context(db, request.learner_id, request.target_career, request.skill_id)
     except ValueError as e:

@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app.db.database import SessionLocal  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models.learner import Learner  # noqa: E402
 from app.models.mastery_history import MasteryHistory  # noqa: E402
 
 c = TestClient(app, raise_server_exceptions=False)
@@ -23,9 +24,37 @@ L_BASE = 9100
 
 
 def seed(learner_id, skill_id, mastery, source="self_assessment"):
+    # Phase 10R.2: FK integrity is now enforced, so seeded mastery requires a
+    # real learner row (isolation fix only — expected behavior unchanged).
     db = SessionLocal()
+    if db.query(Learner).filter(Learner.id == learner_id).first() is None:
+        db.add(Learner(
+            id=learner_id,
+            name=f"Test Learner {learner_id}",
+            goal="phase6 regression",
+            experience_level="beginner",
+            hours_per_week=10.0,
+            deadline_months=0,
+        ))
     db.add(MasteryHistory(learner_id=learner_id, skill_id=skill_id, mastery=mastery, source=source))
     db.commit()
+    db.close()
+
+
+def ensure_learner(learner_id):
+    """Phase 10R.2 isolation: learner IDs used by this module must exist.
+    Previously these IDs only worked because of leftover dev-database rows."""
+    db = SessionLocal()
+    if db.query(Learner).filter(Learner.id == learner_id).first() is None:
+        db.add(Learner(
+            id=learner_id,
+            name=f"Test Learner {learner_id}",
+            goal="phase6 regression",
+            experience_level="beginner",
+            hours_per_week=10.0,
+            deadline_months=0,
+        ))
+        db.commit()
     db.close()
 
 
@@ -55,6 +84,7 @@ def submit(aid, correct=True, career=None, hours=10.0):
 
 
 def test_1_assessment_still_works():
+    ensure_learner(L_BASE + 1)
     s = start_quiz(L_BASE + 1, "embeddings")
     res = submit(s["assessment_id"])
     assert res["percentage"] == 100.0 and res["adaptation"] is None
@@ -73,6 +103,7 @@ def test_2_mastery_history_still_works():
 
 
 def test_3_progress_endpoints_still_work():
+    ensure_learner(L_BASE + 1)
     assert c.get(f"/api/progress/{L_BASE + 1}").status_code == 200
     assert c.get(f"/api/progress/{L_BASE + 1}/skills").status_code == 200
     assert c.get(f"/api/progress/dashboard/{L_BASE + 1}").status_code == 200
@@ -89,6 +120,7 @@ def test_4_path_generation_still_works():
 
 
 def test_5_adaptation_endpoint_works():
+    ensure_learner(L_BASE + 1)
     r = c.post("/api/adaptation/recalculate", json={
         "learner_id": L_BASE + 1, "target_career": "genai_engineer", "hours_per_week": 10.0})
     assert r.status_code == 200, r.text
@@ -129,6 +161,7 @@ def test_7_rag_unmastered_remains():
 
 
 def test_8_career_filtering_works():
+    ensure_learner(L_BASE + 8)
     ds = c.post("/api/adaptation/recalculate", json={
         "learner_id": L_BASE + 8, "target_career": "data_scientist"}).json()
     ds_reqs = {r["skill_id"] for r in REQ if r["career_id"] == "data_scientist"}
@@ -139,6 +172,7 @@ def test_8_career_filtering_works():
 
 
 def test_9_hours_affect_estimation():
+    ensure_learner(L_BASE + 8)
     w5 = c.post("/api/adaptation/recalculate", json={
         "learner_id": L_BASE + 8, "target_career": "genai_engineer", "hours_per_week": 5.0}).json()
     w20 = c.post("/api/adaptation/recalculate", json={
@@ -149,6 +183,8 @@ def test_9_hours_affect_estimation():
 
 
 def test_10_unknown_career_404():
+    ensure_learner(L_BASE + 8)
+    ensure_learner(L_BASE + 10)
     r = c.post("/api/adaptation/recalculate", json={
         "learner_id": L_BASE + 8, "target_career": "jedi_master"})
     assert r.status_code == 404, r.text

@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from fastapi.testclient import TestClient
 from app.main import app
 from app.db.database import SessionLocal
+from app.models.learner import Learner
 from app.models.mastery_history import MasteryHistory
 import app.api.routes.ai_tutor as ai_route
 
@@ -25,8 +26,36 @@ class FakeLLM:
         return "Mocked personalized explanation."
 
 
-def seed(learner_id, skill_id, mastery):
+def ensure_learner(learner_id):
+    """Phase 10R.2 isolation: every learner ID used by this module exists.
+    Previously these IDs only worked because of leftover dev-database rows."""
     db = SessionLocal()
+    if db.query(Learner).filter(Learner.id == learner_id).first() is None:
+        db.add(Learner(
+            id=learner_id,
+            name=f"Test Learner {learner_id}",
+            goal="phase7 regression",
+            experience_level="beginner",
+            hours_per_week=10.0,
+            deadline_months=0,
+        ))
+        db.commit()
+    db.close()
+
+
+def seed(learner_id, skill_id, mastery):
+    # Phase 10R.2: FK integrity is now enforced, so seeded mastery requires a
+    # real learner row (isolation fix only — expected behavior unchanged).
+    db = SessionLocal()
+    if db.query(Learner).filter(Learner.id == learner_id).first() is None:
+        db.add(Learner(
+            id=learner_id,
+            name=f"Test Learner {learner_id}",
+            goal="phase7 regression",
+            experience_level="beginner",
+            hours_per_week=10.0,
+            deadline_months=0,
+        ))
     db.add(MasteryHistory(
         learner_id=learner_id,
         skill_id=skill_id,
@@ -40,6 +69,7 @@ def seed(learner_id, skill_id, mastery):
 def test_explain_uses_deterministic_context(monkeypatch):
     monkeypatch.setattr(ai_route, "LLMService", FakeLLM)
     learner = 9701
+    ensure_learner(learner)
     seed(learner, "rag_fundamentals", 30.0)
 
     response = client.post("/api/ai/explain", json={
@@ -58,6 +88,7 @@ def test_explain_uses_deterministic_context(monkeypatch):
 
 def test_tutor_uses_context_and_question(monkeypatch):
     monkeypatch.setattr(ai_route, "LLMService", FakeLLM)
+    ensure_learner(9702)
     response = client.post("/api/ai/tutor", json={
         "learner_id": 9702,
         "target_career": "genai_engineer",
@@ -70,6 +101,7 @@ def test_tutor_uses_context_and_question(monkeypatch):
 
 def test_invalid_skill_for_career_is_rejected(monkeypatch):
     monkeypatch.setattr(ai_route, "LLMService", FakeLLM)
+    ensure_learner(9703)
     response = client.post("/api/ai/explain", json={
         "learner_id": 9703,
         "target_career": "data_scientist",

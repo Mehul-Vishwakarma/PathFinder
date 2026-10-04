@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.api.deps import require_learner
 from app.db.database import get_db
 from app.models.assessment import AssessmentAttempt
 from app.schemas.assessment import (
@@ -26,6 +27,7 @@ def _public_questions(question_ids: list[str]) -> list[dict]:
 @router.post("/start", response_model=AssessmentStartResponse)
 def start(request: AssessmentStartRequest, db: Session = Depends(get_db)):
     # INTERVIEW: 404s distinguish "skill doesn't exist" from "skill exists but has no quiz yet" — different fixes
+    require_learner(db, request.learner_id)
     try:
         attempt, questions = start_assessment(
             db,
