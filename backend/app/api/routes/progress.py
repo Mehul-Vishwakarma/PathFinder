@@ -55,7 +55,7 @@ def mark_complete(
     current: Learner = Depends(get_current_learner),
 ):
     # INTERVIEW: Idempotent complete — repeated clicks return 200 without double-counting mastery.
-    from datetime import datetime as dt
+    from datetime import datetime as dt, timezone
 
     # Phase 10R.4: server-derived identity — client learner_id never trusted.
     learner_id = require_self_or_404(request.learner_id, current)
@@ -80,7 +80,7 @@ def mark_complete(
             "status": progress.status,
         }
 
-    now = dt.utcnow()
+    now = dt.now(timezone.utc).replace(tzinfo=None)
     if progress is None:
         progress = Progress(
             learner_id=learner_id,
@@ -416,9 +416,9 @@ def get_notifications(
     learner_id = require_self_or_404(learner_id, current)
     require_learner(db, learner_id)
     # INTERVIEW: V1 in-app only (no push/email) — derived from Progress state, no extra table.
-    from datetime import datetime as dt
+    from datetime import datetime as dt, timezone
 
-    now = dt.utcnow()
+    now = dt.now(timezone.utc).replace(tzinfo=None)
     # Generate notifications based on learner's progress state
     all_progress = db.query(Progress).filter(Progress.learner_id == learner_id).all()
     completed_resources = sum(1 for p in all_progress if p.status == "completed")

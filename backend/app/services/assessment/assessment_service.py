@@ -6,7 +6,7 @@ submits answers only — never scores, mastery, or required-mastery bars.
 from __future__ import annotations
 
 import json
-from datetime import datetime as dt
+from datetime import datetime as dt, timezone
 
 from app.data_loader import load_career_requirements, load_careers, load_skills
 from app.models.assessment import AssessmentAttempt
@@ -189,7 +189,7 @@ def submit_assessment(db, attempt: AssessmentAttempt, answers: list[dict]) -> di
     attempt.score = pct
     attempt.previous_mastery = prev
     attempt.new_mastery = new_mastery
-    attempt.submitted_at = dt.utcnow()
+    attempt.submitted_at = dt.now(timezone.utc).replace(tzinfo=None)
     db.commit()
     db.refresh(attempt)
     return _result_payload(attempt, pct, prev, new_mastery, questions, clean, resubmitted=False, feedback=scored["feedback"])
