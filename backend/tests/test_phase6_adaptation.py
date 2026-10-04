@@ -102,12 +102,25 @@ def test_1_assessment_still_works():
 
 
 def test_2_mastery_history_still_works():
+    # Phase 10R.5 isolation: self-contained — if test_1 has not run yet in
+    # this session (different file/test order), produce the single quiz row
+    # here instead of assuming a previous test's side effect.
     db = SessionLocal()
     n = db.query(MasteryHistory).filter(
         MasteryHistory.learner_id == L_BASE + 1,
         MasteryHistory.skill_id == "embeddings",
         MasteryHistory.source == "quiz").count()
     db.close()
+    if n == 0:
+        ensure_learner(L_BASE + 1)
+        s = start_quiz(L_BASE + 1, "embeddings")
+        submit(s["assessment_id"], _H(L_BASE + 1))
+        db = SessionLocal()
+        n = db.query(MasteryHistory).filter(
+            MasteryHistory.learner_id == L_BASE + 1,
+            MasteryHistory.skill_id == "embeddings",
+            MasteryHistory.source == "quiz").count()
+        db.close()
     assert n == 1, n
     print("t2 mastery history still works: PASS")
 
