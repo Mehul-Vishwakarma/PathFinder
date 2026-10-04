@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_learner
+from app.api.deps import get_current_learner, require_learner, require_self_or_404
 from app.db.database import get_db
 from app.models import Learner, MasteryHistory
 from app.schemas.profile import LearnerProfile
@@ -23,12 +23,37 @@ def create_profile(profile: LearnerProfile, db: Session = Depends(get_db)):
     # skills seed MasteryHistory so adaptation has a baseline on first read.
     # Catalog data (careers, prerequisites, resources) stays in curated JSON —
     # only learner-owned state is relational.
+    # Phase 10R.4: optional email/password establishes the auth identity in
+    # the same onboarding call. Returned access_token is present only then.
+    from app.api.auth import create_access_token, hash_password
+
+    email = None
+    password_hash = None
+    if profile.email is not None or profile.password is not None:
+        if not profile.email or not profile.password:
+            raise HTTPException(
+                status_code=400,
+                detail="Both email and password are required to set a credential.",
+            )
+        email = profile.email.strip().lower()
+        if "@" not in email:
+            raise HTTPException(status_code=400, detail="Invalid email address")
+        if len(profile.password) < 8:
+            raise HTTPException(
+                status_code=400, detail="Password must be at least 8 characters."
+            )
+        if db.query(Learner).filter(Learner.email == email).first() is not None:
+            raise HTTPException(status_code=409, detail="Email already registered")
+        password_hash = hash_password(profile.password)
+
     learner = Learner(
         name=(profile.name or "Learner").strip() or "Learner",
         goal=profile.goal_description or f"Prepare for {profile.target_career}",
         experience_level=profile.experience_level or "beginner",
         hours_per_week=float(profile.hours_per_week if profile.hours_per_week is not None else 10.0),
         deadline_months=0,
+        email=email,
+        password_hash=password_hash,
     )
     db.add(learner)
     db.flush()  # assign learner.id before writing child rows
@@ -46,15 +71,25 @@ def create_profile(profile: LearnerProfile, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(learner)
 
-    return {
+    response = {
         "message": "Learner profile created successfully",
         "learner_id": learner.id,
         "profile": profile,
     }
+    if password_hash is not None:
+        response["access_token"] = create_access_token(learner.id)
+        response["token_type"] = "bearer"
+    return response
 
 
 @router.get("/{learner_id}")
-def get_profile(learner_id: int, db: Session = Depends(get_db)):
+def get_profile(
+    learner_id: int,
+    db: Session = Depends(get_db),
+    current: Learner = Depends(get_current_learner),
+):
+    # Phase 10R.4: authenticated + self-only — another learner's id → 403.
+    require_self_or_404(learner_id, current)
     # INTERVIEW: profile round trip — read back persisted learner state.
     learner = require_learner(db, learner_id)
 

@@ -1,4 +1,5 @@
 import { useLearner } from "../../app/LearnerContext";
+import { useNavigate } from "react-router-dom";
 import { ConnectionStatus } from "../common/ConnectionStatus";
 import type { AsyncState } from "../../hooks/useAsync";
 import type { HealthResponse } from "../../types/api";
@@ -17,18 +18,21 @@ const CAREERS: Array<{ id: string; label: string }> = [
 ];
 
 /**
- * Top bar. The learner id / target career here identify which backend data to
- * load; they do not perform any calculation in the frontend.
+ * Top bar. The learner identity comes from the auth session (never typed in);
+ * career/hours here select which backend data to load, they do not perform
+ * any calculation in the frontend.
  */
 export function Header({ title, health }: HeaderProps) {
   const {
     learnerId,
-    setLearnerId,
+    isAuthenticated,
+    logout,
     targetCareer,
     setTargetCareer,
     hoursPerWeek,
     setHoursPerWeek,
   } = useLearner();
+  const navigate = useNavigate();
 
   return (
     <header className="header">
@@ -37,17 +41,13 @@ export function Header({ title, health }: HeaderProps) {
       <div className="header__controls">
         <ConnectionStatus health={health} />
 
-        <label className="field-inline">
-          Learner
-          <input
-            type="number"
-            min={1}
-            value={learnerId}
-            aria-label="Active learner id"
-            onChange={(e) => setLearnerId(Number(e.target.value))}
-            style={{ width: 64 }}
-          />
-        </label>
+        {/* Phase 10R.4: identity is server-resolved from the bearer token —
+            no manual learner-id switcher (that was the IDOR vector). */}
+        {isAuthenticated && (
+          <span className="badge badge--neutral" title="Authenticated learner">
+            Learner #{learnerId}
+          </span>
+        )}
 
         <label className="field-inline">
           Career
@@ -75,6 +75,19 @@ export function Header({ title, health }: HeaderProps) {
             style={{ width: 56 }}
           />
         </label>
+
+        {isAuthenticated && (
+          <button
+            type="button"
+            className="button button--secondary button--small"
+            onClick={() => {
+              logout();
+              navigate("/login", { replace: true });
+            }}
+          >
+            Log out
+          </button>
+        )}
       </div>
     </header>
   );

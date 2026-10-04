@@ -98,19 +98,25 @@ def _restore_client_db():
         app.dependency_overrides[get_db] = _original_get_db
 
 
-def _setup(client):
-    r = client.post("/api/profile/create", json=PROFILE)
+def _setup(client, tag="t3"):
+    # Phase 10R.4: create WITH a credential; returns (learner_id, headers).
+    _setup.counter += 1
+    body = dict(PROFILE, email=f"p10r3-{tag}-{_setup.counter}@test.local", password="password123")
+    r = client.post("/api/profile/create", json=body)
     assert r.status_code == 200, r.text
-    return r.json()["learner_id"]
+    return r.json()["learner_id"], {"Authorization": f"Bearer {r.json()['access_token']}"}
 
 
-def _start(client, learner_id, skill_id="python", n=2, career="genai_engineer", extra=None):
+_setup.counter = 0
+
+
+def _start(client, headers, learner_id, skill_id="python", n=2, career="genai_engineer", extra=None):
     body = {"learner_id": learner_id, "skill_id": skill_id, "num_questions": n}
     if career is not None:
         body["target_career"] = career
     if extra:
         body.update(extra)
-    r = client.post("/api/assessment/start", json=body)
+    r = client.post("/api/assessment/start", json=body, headers=headers)
     return r
 
 
@@ -138,15 +144,15 @@ def _attempt(TestingSession, assessment_id):
 def test_1_client_required_mastery_ignored():
     engine, TestingSession, path = _make_fresh_db()
     client = _build_client_with_db(TestingSession)
-    lid = _setup(client)
+    lid, h = _setup(client)
 
     # Bogus low bar + career context -> server uses career_skills.json (70), not 5.
-    r = _start(client, lid, career="genai_engineer", extra={"required_mastery": 5.0})
+    r = _start(client, h, lid, career="genai_engineer", extra={"required_mastery": 5.0})
     assert r.status_code == 200, r.text
     assert _attempt(TestingSession, r.json()["assessment_id"]).required_mastery == 70.0
 
     # Bogus high bar, no career -> server V1 default (70), not 95.
-    r2 = _start(client, lid, career=None, extra={"required_mastery": 95.0})
+    r2 = _start(client, h, lid, career=None, extra={"required_mastery": 95.0})
     assert r2.status_code == 200, r2.text
     assert _attempt(TestingSession, r2.json()["assessment_id"]).required_mastery == 70.0
 
@@ -158,17 +164,17 @@ def test_1_client_required_mastery_ignored():
 def test_2_authoritative_bar_and_unknown_career():
     engine, TestingSession, path = _make_fresh_db()
     client = _build_client_with_db(TestingSession)
-    lid = _setup(client)
+    lid, h = _setup(client)
 
-    r = _start(client, lid, skill_id="llm_fundamentals", career="genai_engineer")
+    r = _start(client, h, lid, skill_id="llm_fundamentals", career="genai_engineer")
     assert r.status_code == 200, r.text
     assert _attempt(TestingSession, r.json()["assessment_id"]).required_mastery == 75.0
 
-    r2 = _start(client, lid, skill_id="embeddings", career="genai_engineer")
-    assert r2.status_code == 200, r2.text
+    r2 = _start(client, h, lid, skill_id="embeddings", career="genai_engineer")
+    assert r2.status_code == 200, r.text
     assert _attempt(TestingSession, r2.json()["assessment_id"]).required_mastery == 65.0
 
-    r3 = _start(client, lid, career="jedi_master")
+    r3 = _start(client, h, lid, career="jedi_master")
     assert r3.status_code == 404, (r3.status_code, r3.text)
 
     engine.dispose()
@@ -179,10 +185,10 @@ def test_2_authoritative_bar_and_unknown_career():
 def test_3_fake_score_ignored():
     engine, TestingSession, path = _make_fresh_db()
     client = _build_client_with_db(TestingSession)
-    lid = _setup(client)
+    lid, h = _setup(client)
 
-    start = _start(client, lid).json()
-    r = client.post("/api/assessment/submit", json={
+    start = _start(client, h, lid).json()
+    r = client.post("/api/assessment/submit", headers=h, json={
         "assessment_id": start["assessment_id"],
         "answers": _answers(start, correct=False),
         # forged authority fields must not exist in the contract; even if sent they are ignored
@@ -199,10 +205,10 @@ def test_3_fake_score_ignored():
 def test_4_fake_mastery_ignored():
     engine, TestingSession, path = _make_fresh_db()
     client = _build_client_with_db(TestingSession)
-    lid = _setup(client)  # seeds python prev = 40.0
+    lid, h = _setup(client)  # seeds python prev = 40.0
 
-    start = _start(client, lid).json()
-    r = client.post("/api/assessment/submit", json={
+    start = _start(client, h, lid).json()
+    r = client.post("/api/assessment/submit", headers=h, json={
         "assessment_id": start["assessment_id"],
         "answers": _answers(start, correct=True),
         "mastery": 100.0, "new_mastery": 100.0, "previous_mastery": 100.0,
@@ -220,10 +226,10 @@ def test_4_fake_mastery_ignored():
 def test_5_invalid_question_rejected():
     engine, TestingSession, path = _make_fresh_db()
     client = _build_client_with_db(TestingSession)
-    lid = _setup(client)
+    lid, h = _setup(client)
 
-    start = _start(client, lid).json()
-    r = client.post("/api/assessment/submit", json={
+    start = _start(client, h, lid).json()
+    r = client.post("/api/assessment/submit", headers=h, json={
         "assessment_id": start["assessment_id"],
         "answers": [{"question_id": "not-a-real-question", "selected_index": 0}],
     })
@@ -237,17 +243,17 @@ def test_5_invalid_question_rejected():
 def test_6_duplicate_submit_replays_stored_result():
     engine, TestingSession, path = _make_fresh_db()
     client = _build_client_with_db(TestingSession)
-    lid = _setup(client)
+    lid, h = _setup(client)
 
-    start = _start(client, lid).json()
-    first = client.post("/api/assessment/submit", json={
+    start = _start(client, h, lid).json()
+    first = client.post("/api/assessment/submit", headers=h, json={
         "assessment_id": start["assessment_id"],
         "answers": _answers(start, correct=True),
     }).json()
     assert first["percentage"] == 100.0, first
 
     # Second POST carries *different* (all-wrong) answers: stored numbers must win.
-    second = client.post("/api/assessment/submit", json={
+    second = client.post("/api/assessment/submit", headers=h, json={
         "assessment_id": start["assessment_id"],
         "answers": _answers(start, correct=False),
     })
@@ -276,15 +282,15 @@ def test_6_duplicate_submit_replays_stored_result():
 def test_7_result_persistence_matches_submit():
     engine, TestingSession, path = _make_fresh_db()
     client = _build_client_with_db(TestingSession)
-    lid = _setup(client)
+    lid, h = _setup(client)
 
-    start = _start(client, lid).json()
-    submitted = client.post("/api/assessment/submit", json={
+    start = _start(client, h, lid).json()
+    submitted = client.post("/api/assessment/submit", headers=h, json={
         "assessment_id": start["assessment_id"],
         "answers": _answers(start, correct=True),
     }).json()
 
-    r = client.get(f"/api/assessment/{start['assessment_id']}/result")
+    r = client.get(f"/api/assessment/{start['assessment_id']}/result", headers=h)
     assert r.status_code == 200, r.text
     got = r.json()
     for field in ("percentage", "required_mastery", "previous_mastery", "new_mastery",
@@ -299,10 +305,10 @@ def test_7_result_persistence_matches_submit():
 def test_8_mastery_update_through_canonical_blend():
     engine, TestingSession, path = _make_fresh_db()
     client = _build_client_with_db(TestingSession)
-    lid = _setup(client)  # no embeddings history -> prev = 0.0
+    lid, h = _setup(client)  # no embeddings history -> prev = 0.0
 
-    start = _start(client, lid, skill_id="embeddings", n=3).json()
-    res = client.post("/api/assessment/submit", json={
+    start = _start(client, h, lid, skill_id="embeddings", n=3).json()
+    res = client.post("/api/assessment/submit", headers=h, json={
         "assessment_id": start["assessment_id"],
         "answers": _answers(start, correct=True),
     }).json()

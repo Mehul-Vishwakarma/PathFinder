@@ -32,3 +32,9 @@ class LearnerProfile(BaseModel):
     deadline: Optional[str] = None
 
     learning_preference: Optional[str] = None
+
+    # Phase 10R.4: optional credential — onboarding can establish identity in
+    # the same call (demo flow preserved). Omitted → legacy credential-less
+    # learner (public demo data only; protected endpoints need a credential).
+    email: Optional[str] = None
+    password: Optional[str] = None

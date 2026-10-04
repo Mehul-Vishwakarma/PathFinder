@@ -72,3 +72,26 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def ensure_auth_columns() -> None:
+    """Phase 10R.4 — add learners.email/password_hash to pre-existing DBs.
+
+    create_all() creates fresh tables but never alters existing ones, so dev
+    databases created before 10R.4 need the two new nullable columns. Safe to
+    run on every startup; no-ops when columns already exist.
+    """
+    from sqlalchemy import inspect, text
+
+    cols = {c["name"] for c in inspect(engine).get_columns("learners")}
+    with engine.begin() as conn:
+        if "email" not in cols:
+            conn.execute(text("ALTER TABLE learners ADD COLUMN email VARCHAR"))
+        if "password_hash" not in cols:
+            conn.execute(text("ALTER TABLE learners ADD COLUMN password_hash VARCHAR"))
+    # Best-effort unique index for email (SQLite syntax; PG equivalent).
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_learners_email ON learners (email)"))
+    except Exception:
+        pass

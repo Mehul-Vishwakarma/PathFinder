@@ -3,7 +3,8 @@ from typing import Optional
 
 
 class AIExplainRequest(BaseModel):
-    learner_id: int
+    # Phase 10R.4: compat field — server identity wins; omit in new clients.
+    learner_id: Optional[int] = None
     target_career: str
     skill_id: str
     hours_per_week: float = Field(default=10.0, gt=0)
@@ -11,7 +12,8 @@ class AIExplainRequest(BaseModel):
 
 
 class AITutorRequest(BaseModel):
-    learner_id: int
+    # Phase 10R.4: compat field — server identity wins; omit in new clients.
+    learner_id: Optional[int] = None
     target_career: str
     question: str = Field(min_length=1, max_length=2000)
     skill_id: Optional[str] = None

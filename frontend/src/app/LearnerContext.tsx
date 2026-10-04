@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { clearToken as clearStoredToken, getToken as getStoredToken, setToken as storeToken } from "../services/api";
 
 const LEARNER_ID_KEY = "pathfinder.learnerId";
 const CAREER_KEY = "pathfinder.targetCareer";
@@ -22,6 +23,12 @@ interface LearnerContextValue {
   setTargetCareer: (career: string) => void;
   hoursPerWeek: number;
   setHoursPerWeek: (hours: number) => void;
+  /** Phase 10R.4: bearer token — the server derives learner identity from it. */
+  token: string | null;
+  isAuthenticated: boolean;
+  /** Persist a login/register result (token + server-resolved learner id). */
+  authenticate: (learnerId: number, token: string) => void;
+  logout: () => void;
 }
 
 const LearnerContext = createContext<LearnerContextValue | null>(null);
@@ -39,8 +46,9 @@ function readString(key: string, fallback: string): string {
 }
 
 /**
- * Holds the active learner identity used by every API call. Phase 8A has no
- * auth flow yet, so this is a small local selection persisted in localStorage.
+ * Holds the active learner session. Phase 10R.4: the bearer token is the
+ * identity — learnerId is set from the authenticated server response
+ * (login/register/me), never typed in by hand.
  */
 export function LearnerProvider({ children }: { children: ReactNode }) {
   const [learnerId, setLearnerIdState] = useState<number>(() =>
@@ -51,6 +59,9 @@ export function LearnerProvider({ children }: { children: ReactNode }) {
   );
   const [hoursPerWeek, setHoursPerWeekState] = useState<number>(() =>
     readNumber(HOURS_KEY, DEFAULT_HOURS),
+  );
+  const [token, setTokenState] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : getStoredToken(),
   );
 
   const setLearnerId = useCallback((id: number) => {
@@ -71,6 +82,20 @@ export function LearnerProvider({ children }: { children: ReactNode }) {
     window.localStorage.setItem(HOURS_KEY, String(safe));
   }, []);
 
+  const authenticate = useCallback(
+    (id: number, nextToken: string) => {
+      storeToken(nextToken);
+      setTokenState(nextToken);
+      setLearnerId(id);
+    },
+    [setLearnerId],
+  );
+
+  const logout = useCallback(() => {
+    clearStoredToken();
+    setTokenState(null);
+  }, []);
+
   const value = useMemo<LearnerContextValue>(
     () => ({
       learnerId,
@@ -79,8 +104,12 @@ export function LearnerProvider({ children }: { children: ReactNode }) {
       setTargetCareer,
       hoursPerWeek,
       setHoursPerWeek,
+      token,
+      isAuthenticated: token != null,
+      authenticate,
+      logout,
     }),
-    [learnerId, setLearnerId, targetCareer, setTargetCareer, hoursPerWeek, setHoursPerWeek],
+    [learnerId, setLearnerId, targetCareer, setTargetCareer, hoursPerWeek, setHoursPerWeek, token, authenticate, logout],
   );
 
   return <LearnerContext.Provider value={value}>{children}</LearnerContext.Provider>;

@@ -18,6 +18,7 @@ import type {
   AssessmentStartRequest,
   AssessmentStartResponse,
   AssessmentSubmitRequest,
+  AuthResponse,
   Certificate,
   CompleteRequest,
   CompleteResponse,
@@ -25,11 +26,14 @@ import type {
   HealthResponse,
   LearnerProgress,
   LearnerProfile,
+  LoginRequest,
+  MeResponse,
   Notification,
   PathGenerateRequest,
   PathGenerateResponse,
   ProfileResponse,
   RecalculateRequest,
+  RegisterRequest,
   SkillMastery,
 } from "../types/api";
 
@@ -41,6 +45,30 @@ export const API_BASE_URL: string = (
 
 /** Default request timeout in milliseconds. */
 const DEFAULT_TIMEOUT_MS = 20_000;
+
+/* ------------------------------------------------------------------ */
+/* Auth token storage (Phase 10R.4)                                      */
+/* ------------------------------------------------------------------ */
+
+/** localStorage key for the bearer token. */
+const TOKEN_KEY = "pathfinder.authToken";
+
+/** Current bearer token, or null when logged out. */
+export function getToken(): string | null {
+  try {
+    return window.localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setToken(token: string): void {
+  window.localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearToken(): void {
+  window.localStorage.removeItem(TOKEN_KEY);
+}
 
 /** Normalized error thrown by every API call. */
 export class ApiError extends Error {
@@ -93,9 +121,14 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   let response: Response;
   try {
+    const token = getToken();
     response = await fetch(`${API_BASE_URL}${path}`, {
       method,
-      headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
+      headers: {
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        // Phase 10R.4: server derives learner identity from this token.
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
@@ -152,6 +185,36 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
 export function getHealth(signal?: AbortSignal): Promise<HealthResponse> {
   return request<HealthResponse>("/health", { signal });
+}
+
+/* ------------------------------------------------------------------ */
+/* Auth (Phase 10R.4)                                                    */
+/* ------------------------------------------------------------------ */
+
+export function register(
+  payload: RegisterRequest,
+  signal?: AbortSignal,
+): Promise<AuthResponse> {
+  return request<AuthResponse>("/api/auth/register", {
+    method: "POST",
+    body: payload,
+    signal,
+  });
+}
+
+export function login(
+  payload: LoginRequest,
+  signal?: AbortSignal,
+): Promise<AuthResponse> {
+  return request<AuthResponse>("/api/auth/login", {
+    method: "POST",
+    body: payload,
+    signal,
+  });
+}
+
+export function getMe(signal?: AbortSignal): Promise<MeResponse> {
+  return request<MeResponse>("/api/auth/me", { signal });
 }
 
 /* ------------------------------------------------------------------ */
@@ -344,6 +407,12 @@ export const api = {
   API_BASE_URL,
   ApiError,
   getHealth,
+  getToken,
+  setToken,
+  clearToken,
+  register,
+  login,
+  getMe,
   createProfile,
   extractProfile,
   generatePath,

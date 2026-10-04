@@ -2,13 +2,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import os
 from app.api.routes.profile import router as profile_router
+from app.api.routes.auth import router as auth_router
 from app.api.routes.path import router as path_router
 from app.api.routes.progress import router as progress_router
 from app.api.routes.assessment import router as assessment_router
 from app.api.routes.adaptation import router as adaptation_router
 from app.api.routes.ai_tutor import router as ai_tutor_router
 
-from app.db.database import Base, engine
+from app.db.database import Base, engine, ensure_auth_columns
 from app.models import (
     Learner,
     Skill,
@@ -23,6 +24,8 @@ from app.models import (
 )
 
 Base.metadata.create_all(bind=engine)
+# Phase 10R.4: add auth columns to pre-existing dev databases.
+ensure_auth_columns()
 
 app = FastAPI(
     title="PathFinder API",
@@ -55,6 +58,7 @@ app.add_middleware(
 )
 
 app.include_router(path_router)
+app.include_router(auth_router)
 app.include_router(profile_router)
 app.include_router(progress_router)
 app.include_router(assessment_router)

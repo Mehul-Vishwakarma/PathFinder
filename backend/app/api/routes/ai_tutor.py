@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_learner
+from app.api.deps import get_current_learner, require_learner, require_self_or_404
 from app.db.database import get_db
+from app.models import Learner
 from app.schemas.ai_tutor import AIExplainRequest, AITutorRequest, AIResponse
 from app.services.ai.ai_context import build_context
 from app.services.ai.llm_service import LLMService
@@ -58,22 +59,33 @@ Rules:
 
 
 @router.post("/explain", response_model=AIResponse)
-def explain(request: AIExplainRequest, db: Session = Depends(get_db)):
-    require_learner(db, request.learner_id)
+def explain(
+    request: AIExplainRequest,
+    db: Session = Depends(get_db),
+    current: Learner = Depends(get_current_learner),
+):
+    # Phase 10R.4: AI context is built for the authenticated learner only.
+    learner_id = require_self_or_404(request.learner_id, current)
+    require_learner(db, learner_id)
     try:
-        context = build_context(db, request.learner_id, request.target_career, request.skill_id)
+        context = build_context(db, learner_id, request.target_career, request.skill_id)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
     answer = _run(_explain_prompt(context, request.focus))
-    return AIResponse(learner_id=request.learner_id, target_career=context["career"]["name"], skill_id=request.skill_id, answer=answer, context=context)
+    return AIResponse(learner_id=learner_id, target_career=context["career"]["name"], skill_id=request.skill_id, answer=answer, context=context)
 
 
 @router.post("/tutor", response_model=AIResponse)
-def tutor(request: AITutorRequest, db: Session = Depends(get_db)):
-    require_learner(db, request.learner_id)
+def tutor(
+    request: AITutorRequest,
+    db: Session = Depends(get_db),
+    current: Learner = Depends(get_current_learner),
+):
+    learner_id = require_self_or_404(request.learner_id, current)
+    require_learner(db, learner_id)
     try:
-        context = build_context(db, request.learner_id, request.target_career, request.skill_id)
+        context = build_context(db, learner_id, request.target_career, request.skill_id)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
     answer = _run(_tutor_prompt(context, request.question))
-    return AIResponse(learner_id=request.learner_id, target_career=context["career"]["name"], skill_id=request.skill_id, answer=answer, context=context)
+    return AIResponse(learner_id=learner_id, target_career=context["career"]["name"], skill_id=request.skill_id, answer=answer, context=context)

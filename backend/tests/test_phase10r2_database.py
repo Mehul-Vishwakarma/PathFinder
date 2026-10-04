@@ -92,6 +92,20 @@ PROFILE = {
     "hours_per_week": 12.0,
 }
 
+_counter = {"_n": 0}
+
+
+def _setup(client, tag="t"):
+    """Phase 10R.4: profile/create WITH a credential so the learner can call
+    protected endpoints. Returns (learner_id, auth_headers)."""
+    _counter["_n"] += 1
+    body = dict(PROFILE, email=f"p10r2-{tag}-{_counter['_n']}@test.local", password="password123")
+    r = client.post("/api/profile/create", json=body)
+    assert r.status_code == 200, r.text
+    lid = r.json()["learner_id"]
+    token = r.json()["access_token"]
+    return lid, {"Authorization": f"Bearer {token}"}
+
 
 def test_1_profile_create_persists_learner():
     engine, TestingSession, path = _make_fresh_db()
@@ -126,10 +140,9 @@ def test_2_profile_round_trip():
     engine, TestingSession, path = _make_fresh_db()
     client = _build_client_with_db(TestingSession)
 
-    r = client.post("/api/profile/create", json=PROFILE)
-    learner_id = r.json()["learner_id"]
+    learner_id, headers = _setup(client, "t2")
 
-    r2 = client.get(f"/api/profile/{learner_id}")
+    r2 = client.get(f"/api/profile/{learner_id}", headers=headers)
     assert r2.status_code == 200, r2.text
     got = r2.json()
     assert got["learner_id"] == learner_id
@@ -139,9 +152,11 @@ def test_2_profile_round_trip():
     assert got["hours_per_week"] == 12.0
     assert any(s["skill_id"] == "python" and s["mastery"] == 40.0 for s in got["skills"]), got
 
-    # nonexistent learner read -> 404
-    r3 = client.get("/api/profile/999999")
-    assert r3.status_code == 404, r3.text
+    # Phase 10R.4: another learner's id is not ours -> 403; no token -> 401.
+    r3 = client.get("/api/profile/999999", headers=headers)
+    assert r3.status_code == 403, r3.text
+    r4 = client.get(f"/api/profile/{learner_id}")
+    assert r4.status_code == 401, r4.text
 
     engine.dispose()
     path.unlink(missing_ok=True)
@@ -151,22 +166,42 @@ def test_2_profile_round_trip():
 def test_3_invalid_learner_guard():
     engine, TestingSession, path = _make_fresh_db()
     client = _build_client_with_db(TestingSession)
-    BAD = 9201  # arbitrary nonexistent ID (explicitly NOT seeded)
+    lid, headers = _setup(client, "t3")
+    BAD = 9201  # arbitrary ID that is not the authenticated learner
 
-    checks = [
+    # Phase 10R.4: no token -> 401 on every learner-scoped endpoint.
+    unauth = [
+        ("POST", "/api/progress/activity", {"resource_id": "r1", "activity_type": "view"}),
+        ("POST", "/api/progress/complete", {"resource_id": "r1"}),
+        ("POST", "/api/assessment/start", {"skill_id": "python", "num_questions": 2}),
+        ("POST", "/api/adaptation/recalculate", {"target_career": "genai_engineer"}),
+        ("POST", "/api/ai/tutor", {"target_career": "genai_engineer", "question": "hi"}),
+        ("GET", f"/api/progress/{lid}", None),
+        ("GET", f"/api/progress/dashboard/{lid}", None),
+        ("GET", f"/api/progress/notifications/{lid}", None),
+        ("GET", f"/api/progress/certificate/{lid}", None),
+        ("GET", f"/api/profile/{lid}", None),
+    ]
+    for method, url, payload in unauth:
+        r = client.request(method, url, json=payload)
+        assert r.status_code == 401, (method, url, r.status_code, r.text)
+
+    # Authenticated but claiming another learner's id -> 403, never honored.
+    mismatch = [
         ("POST", "/api/progress/activity", {"learner_id": BAD, "resource_id": "r1", "activity_type": "view"}),
         ("POST", "/api/progress/complete", {"learner_id": BAD, "resource_id": "r1"}),
-        ("POST", "/api/assessment/start", {"learner_id": BAD, "skill_id": "python", "num_questions": 2, "required_mastery": 70.0}),
+        ("POST", "/api/assessment/start", {"learner_id": BAD, "skill_id": "python", "num_questions": 2}),
         ("POST", "/api/adaptation/recalculate", {"learner_id": BAD, "target_career": "genai_engineer"}),
         ("POST", "/api/ai/tutor", {"learner_id": BAD, "target_career": "genai_engineer", "question": "hi"}),
         ("GET", f"/api/progress/{BAD}", None),
         ("GET", f"/api/progress/dashboard/{BAD}", None),
         ("GET", f"/api/progress/notifications/{BAD}", None),
         ("GET", f"/api/progress/certificate/{BAD}", None),
+        ("GET", f"/api/profile/{BAD}", None),
     ]
-    for method, url, payload in checks:
-        r = client.request(method, url, json=payload)
-        assert r.status_code == 404, (method, url, r.status_code, r.text)
+    for method, url, payload in mismatch:
+        r = client.request(method, url, json=payload, headers=headers)
+        assert r.status_code == 403, (method, url, r.status_code, r.text)
 
     # No orphan rows were created anywhere
     db = TestingSession()
@@ -177,7 +212,7 @@ def test_3_invalid_learner_guard():
 
     engine.dispose()
     path.unlink(missing_ok=True)
-    print("t3 nonexistent learner_id -> 404 on every learner-scoped endpoint: PASS")
+    print("t3 unauthenticated -> 401, cross-learner -> 403 on every learner-scoped endpoint: PASS")
 
 
 def test_4_fk_integrity_rejects_orphan():
@@ -257,18 +292,23 @@ def test_5_fresh_database_end_to_end():
         assert db.query(model).count() == 0, model.__tablename__
     db.close()
 
+    # Phase 10R.4: credential-less demo create still persists, but protected
+    # endpoints require auth — verify the boundary on the fresh DB.
     r = client.post("/api/profile/create", json=PROFILE)
     assert r.status_code == 200, r.text
-    learner_id = r.json()["learner_id"]
+    assert client.get(f"/api/progress/dashboard/{r.json()['learner_id']}").status_code == 401
 
-    # learner flow: dashboard, adaptation, complete a resource
-    assert client.get(f"/api/progress/dashboard/{learner_id}").status_code == 200
+    # Authenticated learner runs the full flow on the same fresh DB.
+    learner_id, headers = _setup(client, "t5")
+    assert client.get(f"/api/progress/dashboard/{learner_id}", headers=headers).status_code == 200
     r2 = client.post("/api/adaptation/recalculate",
-                     json={"learner_id": learner_id, "target_career": "genai_engineer"})
+                     json={"learner_id": learner_id, "target_career": "genai_engineer"},
+                     headers=headers)
     assert r2.status_code == 200, r2.text
     assert r2.json()["learner_id"] == learner_id
     r3 = client.post("/api/progress/complete",
-                     json={"learner_id": learner_id, "resource_id": "res-python-basics"})
+                     json={"learner_id": learner_id, "resource_id": "res-python-basics"},
+                     headers=headers)
     assert r3.status_code == 200, r3.text
 
     db = TestingSession()
@@ -285,19 +325,26 @@ def test_6_two_learners_isolated():
     engine, TestingSession, path = _make_fresh_db()
     client = _build_client_with_db(TestingSession)
 
-    pa = dict(PROFILE, name="Learner A")
-    pb = dict(PROFILE, name="Learner B", skills=[{"skill_id": "embeddings", "mastery": 90.0, "confidence": 0.9}])
-    ida = client.post("/api/profile/create", json=pa).json()["learner_id"]
-    idb = client.post("/api/profile/create", json=pb).json()["learner_id"]
+    pa = dict(PROFILE, name="Learner A", email="p10r2-t6a@test.local", password="password123")
+    pb = dict(PROFILE, name="Learner B", email="p10r2-t6b@test.local", password="password123",
+              skills=[{"skill_id": "embeddings", "mastery": 90.0, "confidence": 0.9}])
+    ra = client.post("/api/profile/create", json=pa).json()
+    rb = client.post("/api/profile/create", json=pb).json()
+    ida, ha = ra["learner_id"], {"Authorization": f"Bearer {ra['access_token']}"}
+    idb, hb = rb["learner_id"], {"Authorization": f"Bearer {rb['access_token']}"}
     assert ida != idb
 
-    ma = client.get(f"/api/profile/{ida}").json()
-    mb = client.get(f"/api/profile/{idb}").json()
+    ma = client.get(f"/api/profile/{ida}", headers=ha).json()
+    mb = client.get(f"/api/profile/{idb}", headers=hb).json()
     assert ma["name"] == "Learner A" and mb["name"] == "Learner B"
     assert {s["skill_id"] for s in ma["skills"]} != {s["skill_id"] for s in mb["skills"]}
 
+    # Phase 10R.4: cross-learner reads are rejected.
+    assert client.get(f"/api/profile/{idb}", headers=ha).status_code == 403
+    assert client.get(f"/api/profile/{ida}", headers=hb).status_code == 403
+
     # learner A completing a resource must not touch learner B
-    client.post("/api/progress/complete", json={"learner_id": ida, "resource_id": "res-x"})
+    client.post("/api/progress/complete", json={"learner_id": ida, "resource_id": "res-x"}, headers=ha)
     db = TestingSession()
     rows_b = db.query(app.models.Progress).filter(app.models.Progress.learner_id == idb).count()
     rows_a = db.query(app.models.Progress).filter(app.models.Progress.learner_id == ida).count()

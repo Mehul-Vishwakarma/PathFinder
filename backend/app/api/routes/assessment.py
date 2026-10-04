@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_learner
+from app.api.deps import get_current_learner, require_learner, require_owned_attempt, require_self_or_404
 from app.db.database import get_db
+from app.models import Learner
 from app.models.assessment import AssessmentAttempt
 from app.schemas.assessment import (
     AssessmentDetailResponse,
@@ -29,15 +30,22 @@ def _public_questions(question_ids: list[str]) -> list[dict]:
 
 
 @router.post("/start", response_model=AssessmentStartResponse)
-def start(request: AssessmentStartRequest, db: Session = Depends(get_db)):
+def start(
+    request: AssessmentStartRequest,
+    db: Session = Depends(get_db),
+    current: Learner = Depends(get_current_learner),
+):
     # INTERVIEW: 404s distinguish "skill doesn't exist" from "skill exists but has no quiz yet" — different fixes
     # Phase 10R.3: required bar is server-resolved from career_skills.json
     # (or the server V1 default); client input never sets it.
-    require_learner(db, request.learner_id)
+    # Phase 10R.4: learner identity is server-derived — a mismatched
+    # client learner_id is rejected, never trusted.
+    learner_id = require_self_or_404(request.learner_id, current)
+    require_learner(db, learner_id)
     try:
         attempt, questions = start_assessment(
             db,
-            learner_id=request.learner_id,
+            learner_id=learner_id,
             skill_id=request.skill_id,
             num_questions=request.num_questions,
             target_career=request.target_career,
@@ -65,10 +73,17 @@ def start(request: AssessmentStartRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/submit", response_model=AssessmentResultResponse)
-def submit(request: AssessmentSubmitRequest, db: Session = Depends(get_db)):
+def submit(
+    request: AssessmentSubmitRequest,
+    db: Session = Depends(get_db),
+    current: Learner = Depends(get_current_learner),
+):
     attempt = db.query(AssessmentAttempt).filter(AssessmentAttempt.id == request.assessment_id).first()
     if attempt is None:
         raise HTTPException(status_code=404, detail=f"Assessment not found: {request.assessment_id}")
+    # Phase 10R.4: ownership — another learner's attempt reads as 404 and
+    # nothing is mutated (submit path returns before any scoring write).
+    require_owned_attempt(attempt.learner_id, current, request.assessment_id)
     try:
         result = submit_assessment(db, attempt, [a.model_dump() for a in request.answers])
     except ValueError as e:
@@ -93,10 +108,15 @@ def submit(request: AssessmentSubmitRequest, db: Session = Depends(get_db)):
 
 
 @router.get("/{assessment_id}", response_model=AssessmentDetailResponse)
-def get_assessment(assessment_id: int, db: Session = Depends(get_db)):
+def get_assessment(
+    assessment_id: int,
+    db: Session = Depends(get_db),
+    current: Learner = Depends(get_current_learner),
+):
     attempt = db.query(AssessmentAttempt).filter(AssessmentAttempt.id == assessment_id).first()
     if attempt is None:
         raise HTTPException(status_code=404, detail=f"Assessment not found: {assessment_id}")
+    require_owned_attempt(attempt.learner_id, current, assessment_id)
     questions = _public_questions(attempt.question_id_list)
     return AssessmentDetailResponse(
         assessment_id=attempt.id,
@@ -122,7 +142,11 @@ def get_assessment(assessment_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/{assessment_id}/result", response_model=AssessmentResultResponse)
-def get_result(assessment_id: int, db: Session = Depends(get_db)):
+def get_result(
+    assessment_id: int,
+    db: Session = Depends(get_db),
+    current: Learner = Depends(get_current_learner),
+):
     # INTERVIEW: replay from stored columns — identical numbers on every GET; per-question
     # selections live only in the POST /submit response (V1 stores outcomes, not answer sheets)
     # Phase 10R.3: shares stored_result_payload() with the resubmit path —
@@ -130,6 +154,7 @@ def get_result(assessment_id: int, db: Session = Depends(get_db)):
     attempt = db.query(AssessmentAttempt).filter(AssessmentAttempt.id == assessment_id).first()
     if attempt is None:
         raise HTTPException(status_code=404, detail=f"Assessment not found: {assessment_id}")
+    require_owned_attempt(attempt.learner_id, current, assessment_id)
     if attempt.status != "submitted":
         raise HTTPException(status_code=400, detail="Result not available — assessment not submitted yet")
     return AssessmentResultResponse(**stored_result_payload(attempt))
