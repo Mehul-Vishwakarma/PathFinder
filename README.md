@@ -24,7 +24,7 @@ Adaptive Roadmap
 AI Explanation
 ```
 
-> **Status:** V1 engineering complete and locally verified — `83` backend tests passing, frontend typecheck + build green. Deployment config (Render/Vercel/Neon) is in place; live-environment smoke test is still pending, so no live demo URL is claimed yet.
+> **Status:** V1 engineering complete and locally verified — `93` backend tests passing (83 V1 + 10 demo-session), frontend typecheck + build green. Deployment config (Render/Vercel/Neon) is in place; live-environment smoke test is still pending, so no live demo URL is claimed yet.
 
 [GitHub](https://github.com/mehulvish13/PathFinder) · [Architecture](docs/architecture.md) · [Product](docs/product.md) · [Deployment](docs/deployment.md) · [Judging guide](docs/judging.md) · Live Demo — *pending deploy verification*
 
@@ -156,7 +156,7 @@ No secrets, API keys, JWT secrets, or database credentials are committed. Verify
 | AI | Google Gemini (`google-genai`) — only provider |
 | Auth | PyJWT (HS256), bcrypt |
 | Deployment | Vercel (frontend) · Render (backend, `render.yaml`) · Neon (PostgreSQL) |
-| Testing | pytest (83) + frontend typecheck/build |
+| Testing | pytest (93: 83 V1 + 10 demo-session) + frontend typecheck/build |
 
 ---
 
@@ -247,7 +247,7 @@ backend/
 │   ├── prerequisites.json       # 65 edges (hard/soft)
 │   ├── resources.json           # 8 curated resources
 │   └── assessments.json         # 20 questions, 6 skills
-├── tests/                       # 83 pytest tests
+├── tests/                       # 93 pytest tests (83 V1 + 10 demo-session)
 ├── docs/                        # phase + interview-prep notes
 ├── requirements.txt             # direct dependencies only
 └── .env.example
@@ -308,6 +308,9 @@ Interactive docs at `http://127.0.0.1:8000/docs`. Prefixes wired in `backend/app
 | Assessment | `POST /api/assessment/start`, `POST /api/assessment/submit`, `GET /api/assessment/{assessment_id}`, `GET /api/assessment/{assessment_id}/result` |
 | Adaptation | `POST /api/adaptation/recalculate` |
 | AI | `POST /api/ai/explain`, `POST /api/ai/tutor` |
+| Demo | `POST /api/demo/session`, `GET /api/demo/state` |
+
+Demo mode: `POST /api/demo/session` creates an isolated demo learner as a real learner row and returns a normal bearer session through the existing JWT/authorization machinery — no shared demo account, no hardcoded demo password, no reusable login credentials (email/password are NULL, so it can never log in via `/api/auth/login`). Each call creates a fresh learner, cross-session ownership checks (403/404) remain enforced, and the demo runs in the real PathFinder application UI. `GET /api/demo/state` (authenticated) reports whether the caller is a demo learner.
 
 ---
 
@@ -325,6 +328,8 @@ React + Vite + TypeScript SPA. The frontend **only displays backend-derived resu
 | AI Assistant | `/tutor` | Chat thread + composer; skill-context deep links (`/tutor?skill=<id>`) |
 
 Learner flow: login → create profile (form or NL extract) → generate path → inspect dashboard/roadmap/skills → take assessment → watch mastery and roadmap update → ask the tutor why. Skill-context params are preserved across `/skills` ↔ `/assessment` ↔ `/roadmap` ↔ `/tutor`.
+
+Public visitors start at the landing page (`/`) and can enter the Try Demo flow (`/demo`), which uses the demo session above and then runs the same real application UI.
 
 ---
 
@@ -386,12 +391,12 @@ Names only — never commit values (`backend/.env.example`, `frontend/.env.examp
 ## Testing evidence
 
 ```bash
-cd backend && python -m pytest -q            # 83 tests at last local pass
+cd backend && python -m pytest -q            # 93 tests at last local pass (83 V1 + 10 demo-session)
 cd ../frontend && npm run typecheck && npm run build
 ```
 
 ```text
-Backend (pytest) — 83 passing
+Backend (pytest) — 93 passing (83 V1 + 10 demo-session)
 ✓ Authentication (register/login/me, generic 401)
 ✓ Authorization / IDOR (ownership, 403/404)
 ✓ Prerequisites (ordering, readiness, cycle detection)
@@ -399,6 +404,7 @@ Backend (pytest) — 83 passing
 ✓ Database integrity (FK enforcement, persistence, isolation)
 ✓ Adaptation (strong + weak performance directions)
 ✓ Integration / regression
+✓ Demo sessions (isolated learner, same JWT/ownership, no credentials, seeded state)
 
 Frontend
 ✓ TypeScript strict typecheck (tsc -b)
@@ -464,7 +470,7 @@ Not building now: Qdrant · full RAG · voice assistant · mobile app · admin d
 - **Phase 5** — assessment engine (20 questions / 6 skills, 30/70 blend, idempotent submit).
 - **Phase 6** — adaptive recalculation (`cleared_skills`, inline adaptation on submit).
 - **Phase 7 + 8A–8G** — AI tutor backend; React frontend (dashboard, roadmap, skills, assessment, tutor).
-- **10R.1–10R.5** — hardening: prerequisite correctness, DB integrity, assessment integrity, JWT auth + ownership, test isolation (83/83).
+- **10R.1–10R.5** — hardening: prerequisite correctness, DB integrity, assessment integrity, JWT auth + ownership, test isolation (83/83 at the time; 93 with demo-session tests now).
 - **10R.6** — deployment audit: `render.yaml` + env config verified, no app-code changes. Live deploy verification pending (no secrets in this environment — no mocks substituted).
 
 Full per-phase logs live in git history (`Projectdocs(PR)/`, `StepsDone.md` in earlier commits). Deep dives: [Product](docs/product.md) · [Architecture](docs/architecture.md) · [Deployment](docs/deployment.md) · [Judging guide](docs/judging.md).
