@@ -455,3 +455,13 @@ export interface MeResponse {
   experience_level: string;
   hours_per_week: number;
 }
+
+/* ------------------------------------------------------------------ */
+/* Demo (backend/app/api/routes/demo.py)                                */
+/* ------------------------------------------------------------------ */
+
+/** GET /api/demo/state — authenticated demo-mode indicator. */
+export interface DemoStateResponse {
+  learner_id: number;
+  is_demo: boolean;
+}

@@ -23,6 +23,7 @@ import type {
   CompleteRequest,
   CompleteResponse,
   Dashboard,
+  DemoStateResponse,
   HealthResponse,
   LearnerProgress,
   LearnerProfile,
@@ -215,6 +216,24 @@ export function login(
 
 export function getMe(signal?: AbortSignal): Promise<MeResponse> {
   return request<MeResponse>("/api/auth/me", { signal });
+}
+
+/* ------------------------------------------------------------------ */
+/* Demo                                                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Start a one-click demo session. Creates an isolated, pre-seeded demo
+ * learner on the server and returns the SAME TokenResponse contract as
+ * login/register — the session then flows through all normal protected APIs.
+ * No demo credentials exist anywhere in the frontend.
+ */
+export function startDemoSession(signal?: AbortSignal): Promise<AuthResponse> {
+  return request<AuthResponse>("/api/demo/session", { method: "POST", signal });
+}
+
+export function getDemoState(signal?: AbortSignal): Promise<DemoStateResponse> {
+  return request<DemoStateResponse>("/api/demo/state", { signal });
 }
 
 /* ------------------------------------------------------------------ */
@@ -413,6 +432,8 @@ export const api = {
   register,
   login,
   getMe,
+  startDemoSession,
+  getDemoState,
   createProfile,
   extractProfile,
   generatePath,

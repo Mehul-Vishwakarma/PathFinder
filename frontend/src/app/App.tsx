@@ -3,6 +3,8 @@ import { AppShell } from "../components/layout/AppShell";
 import { LearnerProvider, useLearner } from "./LearnerContext";
 import { appRoutes } from "./routes";
 import Login from "../pages/Login";
+import Landing from "../pages/Landing";
+import Demo from "../pages/Demo";
 import type { JSX } from "react";
 
 /** Phase 10R.4: learner-scoped pages require a bearer token. */
@@ -12,12 +14,24 @@ function RequireAuth({ children }: { children: JSX.Element }) {
   return children;
 }
 
+/**
+ * Public root. Unauthenticated visitors get the landing page; authenticated
+ * users are sent straight to the app (no loop — /dashboard is the index).
+ */
+function PublicRoot() {
+  const { isAuthenticated } = useLearner();
+  if (isAuthenticated) return <Navigate to="/dashboard" replace />;
+  return <Landing />;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <LearnerProvider>
         <Routes>
+          <Route path="/" element={<PublicRoot />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/demo" element={<Demo />} />
           <Route
             element={
               <RequireAuth>
@@ -25,7 +39,7 @@ export default function App() {
               </RequireAuth>
             }
           >
-            <Route index element={<Navigate to="/dashboard" replace />} />
+            <Route path="/app" element={<Navigate to="/dashboard" replace />} />
             {appRoutes.map(({ path, component: Page }) => (
               <Route key={path} path={path} element={<Page />} />
             ))}

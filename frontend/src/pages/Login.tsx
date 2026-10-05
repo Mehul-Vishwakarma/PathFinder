@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useLearner } from "../app/LearnerContext";
 import { ApiError, api } from "../services/api";
 
@@ -93,7 +93,7 @@ export default function Login() {
             />
           </label>
           {error != null && (
-            <p role="alert" style={{ color: "#b42318", margin: 0 }}>
+            <p role="alert" className="login-error" style={{ margin: 0 }}>
               {error}
             </p>
           )}
@@ -117,6 +117,10 @@ export default function Login() {
               </button>
             </>
           )}
+        </p>
+        <p className="card__subtitle" style={{ marginTop: 8, display: "flex", gap: 12, flexWrap: "wrap" }}>
+          <Link to="/" className="muted">← Back to home</Link>
+          <Link to="/demo">Just exploring? Try the demo</Link>
         </p>
       </div>
     </div>

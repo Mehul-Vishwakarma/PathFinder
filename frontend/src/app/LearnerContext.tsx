@@ -11,6 +11,7 @@ import { clearToken as clearStoredToken, getToken as getStoredToken, setToken as
 const LEARNER_ID_KEY = "pathfinder.learnerId";
 const CAREER_KEY = "pathfinder.targetCareer";
 const HOURS_KEY = "pathfinder.hoursPerWeek";
+const DEMO_KEY = "pathfinder.demoMode";
 
 const DEFAULT_LEARNER_ID = 1;
 const DEFAULT_CAREER = "genai_engineer";
@@ -28,6 +29,9 @@ interface LearnerContextValue {
   isAuthenticated: boolean;
   /** Persist a login/register result (token + server-resolved learner id). */
   authenticate: (learnerId: number, token: string) => void;
+  /** Demo Mode: true while the current session was started via /demo. */
+  isDemoMode: boolean;
+  setDemoMode: (isDemo: boolean) => void;
   logout: () => void;
 }
 
@@ -63,6 +67,24 @@ export function LearnerProvider({ children }: { children: ReactNode }) {
   const [token, setTokenState] = useState<string | null>(() =>
     typeof window === "undefined" ? null : getStoredToken(),
   );
+  const [isDemoMode, setDemoModeState] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.localStorage.getItem(DEMO_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const setDemoMode = useCallback((isDemo: boolean) => {
+    setDemoModeState(isDemo);
+    try {
+      if (isDemo) window.localStorage.setItem(DEMO_KEY, "1");
+      else window.localStorage.removeItem(DEMO_KEY);
+    } catch {
+      /* ignore storage failures */
+    }
+  }, []);
 
   const setLearnerId = useCallback((id: number) => {
     const safe = Number.isFinite(id) && id > 0 ? Math.floor(id) : DEFAULT_LEARNER_ID;
@@ -94,7 +116,8 @@ export function LearnerProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     clearStoredToken();
     setTokenState(null);
-  }, []);
+    setDemoMode(false);
+  }, [setDemoMode]);
 
   const value = useMemo<LearnerContextValue>(
     () => ({
@@ -107,9 +130,11 @@ export function LearnerProvider({ children }: { children: ReactNode }) {
       token,
       isAuthenticated: token != null,
       authenticate,
+      isDemoMode,
+      setDemoMode,
       logout,
     }),
-    [learnerId, setLearnerId, targetCareer, setTargetCareer, hoursPerWeek, setHoursPerWeek, token, authenticate, logout],
+    [learnerId, setLearnerId, targetCareer, setTargetCareer, hoursPerWeek, setHoursPerWeek, token, authenticate, isDemoMode, setDemoMode, logout],
   );
 
   return <LearnerContext.Provider value={value}>{children}</LearnerContext.Provider>;

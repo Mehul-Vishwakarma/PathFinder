@@ -2,7 +2,9 @@ import { useCallback } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
+import { DemoBanner } from "./DemoBanner";
 import { ErrorBoundary } from "../common/ErrorBoundary";
+import { useLearner } from "../../app/LearnerContext";
 import { OnboardingModal } from "../onboarding/OnboardingModal";
 import { api } from "../../services/api";
 import { useAsync } from "../../hooks/useAsync";
@@ -23,17 +25,18 @@ const TITLES: Record<string, string> = {
  */
 export function AppShell() {
   const location = useLocation();
+  const { isDemoMode } = useLearner();
   const health = useAsync<HealthResponse>(
     useCallback((signal: AbortSignal) => api.getHealth(signal), []),
     [],
   );
 
   const title = TITLES[location.pathname] ?? "PathFinder";
-
   return (
     <div className="app-shell">
       <Sidebar />
       <div className="app-main">
+        {isDemoMode && <DemoBanner />}
         <Header title={title} health={health} />
         <main className="content">
           {/* Scoped boundary: a render error in one page leaves the shell usable. */}
