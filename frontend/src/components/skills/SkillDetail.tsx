@@ -94,7 +94,7 @@ export function SkillDetail({ row, history, career }: SkillDetailProps) {
             )} current mastery against ${formatPercent(row.required)} required`}
           >
             <div
-              className="gap-bar__fill"
+              className="gap-bar__fill pf-bar-in"
               style={{ width: `${clampPercent(row.current)}%` }}
             />
             <div

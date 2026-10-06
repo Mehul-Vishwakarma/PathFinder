@@ -233,7 +233,9 @@ export default function Dashboard() {
   return (
     <>
       {header}
-      {body ? <div className="stack-16">{body}</div> : null}
+      {/* Restrained stagger (Header → cards → path). Starts immediately,
+          completes quickly; usability is never gated on animation. */}
+      {body ? <div className="stack-16 pf-stagger">{body}</div> : null}
       <div style={{ marginTop: 16 }}>
         <QuickActions />
       </div>

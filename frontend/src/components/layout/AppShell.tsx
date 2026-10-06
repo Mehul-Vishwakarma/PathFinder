@@ -41,7 +41,11 @@ export function AppShell() {
         <main className="content">
           {/* Scoped boundary: a render error in one page leaves the shell usable. */}
           <ErrorBoundary key={location.pathname} scope={title}>
-            <Outlet />
+            {/* Subtle route entrance (opacity/4px, 200ms). Remounts per path
+                via key; routing, auth and layouts are untouched. */}
+            <div key={location.pathname} className="pf-page">
+              <Outlet />
+            </div>
           </ErrorBoundary>
         </main>
         <OnboardingModal />

@@ -213,7 +213,7 @@ export default function Skills() {
   return (
     <>
       {header}
-      {body ? <div className="stack-16" style={{ marginTop: 16 }}>{body}</div> : null}
+      {body ? <div className="stack-16 pf-stagger" style={{ marginTop: 16 }}>{body}</div> : null}
     </>
   );
 }

@@ -63,12 +63,13 @@ export function AssessmentSession({
         aria-label={`${answered} of ${questions.length} questions answered`}
       >
         <div
-          className="answer-progress__fill"
+          className="answer-progress__fill pf-bar-in"
           style={{ width: `${(answered / questions.length) * 100}%` }}
         />
       </div>
 
-      <fieldset className="question-block">
+      {/* Keyed swap: subtle fade + 8px slide, ~200ms. Never blocks input. */}
+      <fieldset key={question.question_id} className="question-block pf-question">
         <legend className="question-text">{question.question}</legend>
         <div className="option-list">
           {question.options.map((option, optionIndex) => {

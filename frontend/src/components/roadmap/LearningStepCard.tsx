@@ -86,7 +86,7 @@ export function LearningStepCard({
             )} current mastery against ${formatPercent(required)} required`}
           >
             <div
-              className="gap-bar__fill"
+              className="gap-bar__fill pf-bar-in"
               style={{ width: `${clampPercent(current)}%` }}
             />
             <div

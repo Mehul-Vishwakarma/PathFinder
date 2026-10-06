@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { EmptyState } from "../components/common/EmptyState";
 import { ErrorState } from "../components/common/ErrorState";
@@ -188,16 +188,23 @@ export default function Roadmap() {
         <PhaseTimeline phases={phases} />
 
         {phases.map((phase, index) => (
-          <RoadmapPhaseSection
+          /* Sequential reveal: node → connection → node. Fast 70ms cascade,
+             driven only by position — no dependency is implied or invented. */
+          <div
             key={phase.id}
-            phase={phase}
-            isCurrent={index === 0}
-            recommendationsById={recommendationsById}
-            clearedSkills={clearedSkills}
-            career={career}
-            pendingResourceId={pendingResourceId}
-            onCompleteResource={handleCompleteResource}
-          />
+            className="pf-roadmap-seq"
+            style={{ "--pf-i": index + 1 } as CSSProperties}
+          >
+            <RoadmapPhaseSection
+              phase={phase}
+              isCurrent={index === 0}
+              recommendationsById={recommendationsById}
+              clearedSkills={clearedSkills}
+              career={career}
+              pendingResourceId={pendingResourceId}
+              onCompleteResource={handleCompleteResource}
+            />
+          </div>
         ))}
 
         <section className="card card--featured" aria-labelledby="roadmap-next-action">

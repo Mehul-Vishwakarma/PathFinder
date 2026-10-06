@@ -1,0 +1,252 @@
+/* PathFinder motion system — presentation layer only.
+   Tokens + keyframes + utility classes. No layout, color, or API changes.
+   All motion respects prefers-reduced-motion (see bottom guard). */
+
+:root {
+  --pf-motion-fast: 150ms;
+  --pf-motion-normal: 220ms;
+  --pf-motion-slow: 420ms;
+  --pf-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --pf-ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pf-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pf-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pf-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pf-page-in {
+  from {
+    opacity: 0.96;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pf-demo-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pf-chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pf-question-in {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pf-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Bar reveal: transform-only so the inline width (backend value) is untouched. */
+@keyframes pf-bar-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Scroll reveal — hidden until IntersectionObserver adds .is-visible. */
+.pf-reveal {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.pf-reveal.is-visible {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--pf-motion-slow) var(--pf-ease-emphasized),
+    transform var(--pf-motion-slow) var(--pf-ease-emphasized);
+  transition-delay: var(--pf-reveal-delay, 0ms);
+}
+
+/* Route-level entrance (very subtle, fast). Applied via key={pathname}. */
+.pf-page {
+  animation: pf-page-in 200ms var(--pf-ease-standard) both;
+}
+
+/* Dashboard stagger: fast 40ms cascade, completes well under 500ms total. */
+.pf-stagger > * {
+  animation: pf-fade-up var(--pf-motion-slow) var(--pf-ease-emphasized) both;
+}
+
+.pf-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.pf-stagger > *:nth-child(2) { animation-delay: 40ms; }
+.pf-stagger > *:nth-child(3) { animation-delay: 80ms; }
+.pf-stagger > *:nth-child(4) { animation-delay: 120ms; }
+.pf-stagger > *:nth-child(5) { animation-delay: 160ms; }
+.pf-stagger > *:nth-child(6) { animation-delay: 200ms; }
+.pf-stagger > *:nth-child(7) { animation-delay: 240ms; }
+.pf-stagger > *:nth-child(n + 8) { animation-delay: 260ms; }
+
+/* Roadmap sequence: container appears, then phases cascade via --pf-i. */
+.pf-roadmap-seq > * {
+  animation: pf-fade-up var(--pf-motion-slow) var(--pf-ease-emphasized) both;
+  animation-delay: calc(var(--pf-i, 0) * 70ms);
+}
+
+/* Progress + skill bars: reveal via transform so values stay exact. */
+.gap-bar__fill,
+.progress-fill,
+.answer-progress__fill,
+.landing-preview__track i {
+  transform-origin: left center;
+}
+
+.pf-bars-in .gap-bar__fill,
+.gap-bar__fill.pf-bar-in,
+.progress-fill.pf-bar-in,
+.answer-progress__fill.pf-bar-in {
+  animation: pf-bar-in 600ms var(--pf-ease-emphasized) both;
+}
+
+/* Assessment question swap — keyed by question id, 200ms. */
+.pf-question {
+  animation: pf-question-in 200ms var(--pf-ease-standard) both;
+}
+
+/* Tutor bubbles: subtle entrance on mount only (key={id} already). */
+.chat-bubble {
+  animation: pf-chat-in var(--pf-motion-normal) var(--pf-ease-standard) both;
+}
+
+/* Demo banner: one-time entrance, no pulse. */
+.demo-banner {
+  animation: pf-demo-in var(--pf-motion-normal) var(--pf-ease-standard) both;
+}
+
+/* Result state: checkmark/badge pop, score fades in. */
+.pf-pop {
+  animation: pf-pop var(--pf-motion-normal) var(--pf-ease-emphasized) both;
+}
+
+.pf-fade-in {
+  animation: pf-fade-in var(--pf-motion-normal) var(--pf-ease-standard) both;
+}
+
+/* Sidebar: smooth active-state transition, stable layout (no movement). */
+.nav-link {
+  transition:
+    background var(--pf-motion-fast) var(--pf-ease-standard),
+    color var(--pf-motion-fast) var(--pf-ease-standard),
+    border-color var(--pf-motion-fast) var(--pf-ease-standard);
+}
+
+/* Button press feedback — restrained, focus ring untouched. */
+.button:active:not(:disabled),
+.landing-cta:active {
+  transform: scale(0.98);
+}
+
+.landing-cta {
+  transition:
+    background var(--pf-motion-fast) var(--pf-ease-standard),
+    border-color var(--pf-motion-fast) var(--pf-ease-standard),
+    box-shadow var(--pf-motion-fast) var(--pf-ease-standard),
+    transform var(--pf-motion-fast) var(--pf-ease-emphasized);
+}
+
+/* Error states: subtle fade only, never shake/bounce. */
+.notice--error,
+.login-error {
+  animation: pf-fade-in var(--pf-motion-normal) var(--pf-ease-standard) both;
+}
+
+/* Success notice: gentle fade. */
+.notice--ok {
+  animation: pf-fade-in var(--pf-motion-normal) var(--pf-ease-standard) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  .pf-reveal.is-visible {
+    transition: none;
+  }
+
+  .pf-page,
+  .pf-stagger > *,
+  .pf-roadmap-seq > *,
+  .chat-bubble,
+  .demo-banner,
+  .pf-pop,
+  .pf-fade-in,
+  .pf-question,
+  .pf-bars-in .gap-bar__fill,
+  .gap-bar__fill.pf-bar-in,
+  .progress-fill.pf-bar-in,
+  .answer-progress__fill.pf-bar-in {
+    animation: none;
+  }
+
+  .button:active:not(:disabled),
+  .landing-cta:active,
+  .button:hover:not(:disabled),
+  .landing-cta:hover {
+    transform: none;
+  }
+}

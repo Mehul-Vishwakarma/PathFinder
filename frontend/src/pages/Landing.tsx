@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { Reveal } from "../components/common/Reveal";
 import {
   ArrowRight,
   BarChart3,
@@ -180,13 +181,15 @@ export default function Landing() {
         {/* What PathFinder does — the product flow */}
         <section className="landing-section" aria-labelledby="flow-heading">
           <div className="landing-container">
-            <h2 id="flow-heading" className="landing-section__title">What PathFinder does</h2>
-            <p className="landing-section__sub">
-              One continuous loop: your goal and skills in, an adaptive path out.
-            </p>
+            <Reveal>
+              <h2 id="flow-heading" className="landing-section__title">What PathFinder does</h2>
+              <p className="landing-section__sub">
+                One continuous loop: your goal and skills in, an adaptive path out.
+              </p>
+            </Reveal>
             <ol className="landing-flow">
               {FLOW_STEPS.map(({ label, icon: Icon }, i) => (
-                <li key={label} className="landing-flow__step">
+                <Reveal as="li" key={label} className="landing-flow__step" delay={Math.min(i * 40, 200)}>
                   <div className="landing-flow__node">
                     <span className="landing-flow__icon" aria-hidden>
                       <Icon size={18} />
@@ -197,7 +200,7 @@ export default function Landing() {
                   {i < FLOW_STEPS.length - 1 && (
                     <span className="landing-flow__arrow" aria-hidden>↓</span>
                   )}
-                </li>
+                </Reveal>
               ))}
             </ol>
           </div>
@@ -206,16 +209,18 @@ export default function Landing() {
         {/* Why PathFinder is different */}
         <section id="why-pathfinder" className="landing-section landing-section--tinted" aria-labelledby="why-heading">
           <div className="landing-container">
-            <h2 id="why-heading" className="landing-section__title">Why PathFinder is different</h2>
-            <p className="landing-section__sub">
-              Not a course recommender — a learning system that knows where you stand.
-            </p>
+            <Reveal>
+              <h2 id="why-heading" className="landing-section__title">Why PathFinder is different</h2>
+              <p className="landing-section__sub">
+                Not a course recommender — a learning system that knows where you stand.
+              </p>
+            </Reveal>
             <div className="landing-grid">
-              {DIFFERENTIATORS.map((d) => (
-                <article key={d.title} className="landing-card">
+              {DIFFERENTIATORS.map((d, i) => (
+                <Reveal as="article" key={d.title} className="landing-card" delay={Math.min(i * 50, 250)}>
                   <h3 className="landing-card__title">{d.title}</h3>
                   <p className="landing-card__body">{d.body}</p>
-                </article>
+                </Reveal>
               ))}
             </div>
           </div>
@@ -224,11 +229,14 @@ export default function Landing() {
         {/* See the product */}
         <section className="landing-section" aria-labelledby="preview-heading">
           <div className="landing-container">
-            <h2 id="preview-heading" className="landing-section__title">See PathFinder in action</h2>
-            <p className="landing-section__sub">
-              A representative view of the dashboard: skill gaps, a prerequisite-aware
-              path, mastery progress, and the adaptive roadmap.
-            </p>
+            <Reveal>
+              <h2 id="preview-heading" className="landing-section__title">See PathFinder in action</h2>
+              <p className="landing-section__sub">
+                A representative view of the dashboard: skill gaps, a prerequisite-aware
+                path, mastery progress, and the adaptive roadmap.
+              </p>
+            </Reveal>
+            <Reveal delay={80}>
             <div className="landing-preview" role="img" aria-label="Illustrative preview of the PathFinder dashboard">
               <div className="landing-preview__bar">
                 <span /><span /><span />
@@ -277,6 +285,7 @@ export default function Landing() {
                 </div>
               </div>
             </div>
+            </Reveal>
             <p className="landing-preview__note">
               Illustrative only — the demo below runs the real application with real APIs.
             </p>
@@ -286,14 +295,16 @@ export default function Landing() {
         {/* How it works */}
         <section id="how-it-works" className="landing-section landing-section--tinted" aria-labelledby="how-heading">
           <div className="landing-container">
-            <h2 id="how-heading" className="landing-section__title">How it works</h2>
+            <Reveal>
+              <h2 id="how-heading" className="landing-section__title">How it works</h2>
+            </Reveal>
             <div className="landing-grid landing-grid--4">
-              {HOW_IT_WORKS.map((s) => (
-                <article key={s.step} className="landing-card">
+              {HOW_IT_WORKS.map((s, i) => (
+                <Reveal as="article" key={s.step} className="landing-card" delay={Math.min(i * 50, 200)}>
                   <div className="landing-card__step">{s.step}</div>
                   <h3 className="landing-card__title">{s.title}</h3>
                   <p className="landing-card__body">{s.body}</p>
-                </article>
+                </Reveal>
               ))}
             </div>
           </div>

@@ -62,7 +62,7 @@ Render secrets (`DATABASE_URL`, `GEMINI_API_KEY`, `CORS_ORIGINS`, `AUTH_SECRET_K
 
 ```bash
 cd backend
-python -m pytest -q            # backend suite (83 tests at last local pass)
+python -m pytest -q            # backend suite (93 tests at last local pass: 83 V1 + 10 demo-session)
 cd ../frontend
 npm run typecheck              # strict tsc -b
 npm run build                  # typecheck + vite build

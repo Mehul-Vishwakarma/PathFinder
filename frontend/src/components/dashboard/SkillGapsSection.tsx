@@ -58,7 +58,7 @@ export function SkillGapsSection({ gaps, career }: SkillGapsSectionProps) {
         <span className="badge badge--warning">{gaps.length} open</span>
       </div>
 
-      <ul className="gap-list">
+      <ul className="gap-list pf-bars-in">
         {preview.map((gap) => (
           <li className="gap-item" key={gap.skill_id}>
             <div className="gap-item__head">

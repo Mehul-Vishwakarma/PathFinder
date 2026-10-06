@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { EmptyState } from "../common/EmptyState";
+import { useCountUp } from "../../hooks/useMotion";
 import {
   formatPercent,
   formatPoints,
@@ -31,6 +32,10 @@ export function AssessmentResultView({
   const clearedThisSkill =
     result.adaptation?.cleared_skills?.includes(result.skill_id) ?? false;
   const questionById = new Map(questions.map((q) => [q.question_id, q]));
+  /* Presentation-only count-up. Final values are the exact backend numbers;
+     reduced-motion users see the final value instantly. */
+  const animatedScore = useCountUp(result.percentage);
+  const animatedMastery = useCountUp(result.new_mastery);
 
   return (
     <>
@@ -38,9 +43,9 @@ export function AssessmentResultView({
         <div className="page-header__eyebrow" id="result-title">
           Assessment result
         </div>
-        <div className="result-score">
+        <div className="result-score pf-fade-in">
           <span className="result-score__value">
-            {formatPercent(result.percentage)}
+            {formatPercent(animatedScore)}
           </span>
           <span className="subtle">
             {result.correct} correct · {result.incorrect} incorrect ·{" "}
@@ -64,13 +69,13 @@ export function AssessmentResultView({
           <div className="before-after__col">
             <span className="metric__label">After</span>
             <span>
-              Mastery {formatPercent(result.new_mastery)} · Gap{" "}
+              Mastery {formatPercent(animatedMastery)} · Gap{" "}
               {formatPoints(result.gap_after)}
             </span>
           </div>
         </div>
 
-        <div className="row" style={{ marginTop: 12 }}>
+        <div className="row pf-pop" style={{ marginTop: 12 }}>
           <span className={mastered ? "badge badge--success" : "badge badge--warning"}>
             {mastered ? "✓ Skill mastered" : "Needs work"}
           </span>
