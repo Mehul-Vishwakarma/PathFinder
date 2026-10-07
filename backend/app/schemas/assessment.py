@@ -1,6 +1,6 @@
 # INTERVIEW PREP: See backend/docs/INTERVIEW_PREP_COMMIT5.md — Assessment section (planned)
 # Q: Why hide correct answers at start? / Why blend mastery 30/70? / Why gap_before/gap_after in result?
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import List, Optional
 
 
@@ -47,17 +47,18 @@ class QuestionFeedback(BaseModel):
 
 
 class AssessmentStartResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     assessment_id: int
     learner_id: int
     skill_id: str
     num_questions: int
     questions: List[QuestionPublic]
 
-    class Config:
-        from_attributes = True
-
 
 class AssessmentResultResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     # INTERVIEW: gap_before/gap_after is the adaptive-loop proof — same required target, mastery moved, gap shrank
     assessment_id: int
     learner_id: int
@@ -76,11 +77,10 @@ class AssessmentResultResponse(BaseModel):
     # INTERVIEW: None unless submit carried target_career — keeps scoring and adaptation independently testable
     adaptation: Optional[dict] = None
 
-    class Config:
-        from_attributes = True
-
 
 class AssessmentDetailResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     assessment_id: int
     learner_id: int
     skill_id: str
@@ -89,6 +89,3 @@ class AssessmentDetailResponse(BaseModel):
     questions: List[QuestionPublic]
     percentage: Optional[float] = None
     submitted_at: Optional[str] = None
-
-    class Config:
-        from_attributes = True

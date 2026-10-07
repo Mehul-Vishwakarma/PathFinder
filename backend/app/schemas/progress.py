@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional, List
 from datetime import datetime
 
@@ -17,6 +17,8 @@ class CompleteRequest(BaseModel):
 
 
 class ProgressResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     learner_id: int
     resource_id: str
@@ -24,11 +26,10 @@ class ProgressResponse(BaseModel):
     progress_percent: float
     completed_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
-
 
 class SkillMasteryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     skill_id: str
     skill_name: str
     current_mastery: float
@@ -36,11 +37,10 @@ class SkillMasteryResponse(BaseModel):
     gap: float
     status: str  # ready, in_progress, blocked
 
-    class Config:
-        from_attributes = True
-
 
 class LearnerProgressResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     learner_id: int
     overall_progress: float
     total_resources: int
@@ -50,11 +50,10 @@ class LearnerProgressResponse(BaseModel):
     milestones: List[dict] = Field(default_factory=list)
     next_action: str = "No action available"
 
-    class Config:
-        from_attributes = True
-
 
 class DashboardResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     learner_id: int
     overall_progress: float
     progress_bar: str  # Visual representation like "██████░░░░ 68%"
@@ -68,11 +67,10 @@ class DashboardResponse(BaseModel):
     estimated_time_remaining: float = 0.0
     hours_per_week: float = 10.0
 
-    class Config:
-        from_attributes = True
-
 
 class NotificationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     learner_id: int
     title: str
@@ -82,11 +80,10 @@ class NotificationResponse(BaseModel):
     # INTERVIEW: Optional + default keeps in-app V1 notifications working when no persisted timestamp exists.
     created_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
-
 
 class CertificateResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     learner_name: str
     target_career: str
     completion_percent: float
@@ -94,6 +91,3 @@ class CertificateResponse(BaseModel):
     completion_date: str
     certificate_id: str
     verified: bool
-
-    class Config:
-        from_attributes = True

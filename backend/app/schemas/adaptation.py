@@ -1,6 +1,6 @@
 # INTERVIEW PREP: See backend/docs/INTERVIEW_PREP_COMMIT6.md — Adaptation section (planned)
 # Q: Why orchestration not a new engine? / Why cleared_skills derived? / Why dict fields?
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import List, Optional
 
 
@@ -12,6 +12,8 @@ class RecalculateRequest(BaseModel):
 
 
 class RecalculateResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     learner_id: int
     career_id: str
     target_career: str
@@ -22,9 +24,6 @@ class RecalculateResponse(BaseModel):
     # INTERVIEW: dict (not nested Roadmap model) — envelope mirrors POST /api/path/generate so one frontend renderer serves both
     learning_path: dict = Field(default_factory=dict)
     roadmap: dict = Field(default_factory=dict)
-
-    class Config:
-        from_attributes = True
 
 
 class SubmitWithAdaptationMixin(BaseModel):
