@@ -21,9 +21,11 @@
 #     prerequisites.json, resources.json) plus the demo learner's own child
 #     rows (MasteryHistory, Progress). No real learner's state is touched.
 import logging
+import os
+import time
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.api.auth import create_access_token
@@ -64,6 +66,27 @@ _DEMO_GOAL = (
 
 _MAX_DEMO_CAREER_REQUIREMENTS = 40
 
+# V1 demo abuse guard: each session inserts a learner + mastery + progress
+# rows, so an uncleapped public endpoint lets anyone fill the database with
+# a loop. Fixed window per client IP; in-memory is enough for V1 (single
+# worker on free-tier hosting). Bypassed in test/development so the suite
+# and local dev never trip on it.
+_DEMO_RATE_LIMIT = 10
+_DEMO_RATE_WINDOW_SECONDS = 3600
+_demo_hits: dict[str, list[float]] = {}
+
+
+def _demo_rate_limited(ip: str) -> bool:
+    """True when this IP already used its demo-session quota this window."""
+    if os.getenv("APP_ENV", "").strip().lower() in ("test", "development"):
+        return False
+    now = time.monotonic()
+    hits = [t for t in _demo_hits.get(ip, []) if now - t < _DEMO_RATE_WINDOW_SECONDS]
+    if len(hits) >= _DEMO_RATE_LIMIT:
+        return True
+    _demo_hits[ip] = hits + [now]
+    return False
+
 
 def _demo_career_requirements() -> list[dict]:
     """Validate the demo profile against the curated catalog (fail safe)."""
@@ -79,13 +102,19 @@ def _demo_career_requirements() -> list[dict]:
 
 
 @router.post("/session", response_model=TokenResponse)
-def start_demo_session(db: Session = Depends(get_db)):
+def start_demo_session(request: Request, db: Session = Depends(get_db)):
     """Create a fresh, isolated demo learner and return a normal bearer session.
 
     The response is exactly the auth /login and /register contract
     (TokenResponse), so the frontend stores it like any other session and the
     demo flows through the regular protected APIs with normal ownership.
     """
+    ip = request.client.host if request.client else "unknown"
+    if _demo_rate_limited(ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many demo sessions. Please try again later.",
+        )
     # Validate the curated demo profile up-front so a bad catalog fails loudly
     # at seeding time, not mid-write.
     _demo_career_requirements()
