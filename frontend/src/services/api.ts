@@ -227,9 +227,17 @@ export function getMe(signal?: AbortSignal): Promise<MeResponse> {
  * learner on the server and returns the SAME TokenResponse contract as
  * login/register — the session then flows through all normal protected APIs.
  * No demo credentials exist anywhere in the frontend.
+ *
+ * Timeout is 90s (not the default 20s): free-tier hosting cold-starts after
+ * idle and can take 30-60s — a normal timeout would wrongly show the demo
+ * as unavailable on the first click.
  */
 export function startDemoSession(signal?: AbortSignal): Promise<AuthResponse> {
-  return request<AuthResponse>("/api/demo/session", { method: "POST", signal });
+  return request<AuthResponse>("/api/demo/session", {
+    method: "POST",
+    signal,
+    timeoutMs: 90_000,
+  });
 }
 
 export function getDemoState(signal?: AbortSignal): Promise<DemoStateResponse> {

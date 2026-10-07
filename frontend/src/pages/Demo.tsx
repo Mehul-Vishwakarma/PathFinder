@@ -41,9 +41,11 @@ export default function Demo() {
         setStatus("error");
         setError(
           err instanceof ApiError
-            ? err.kind === "network" || err.kind === "timeout"
-              ? "We couldn't reach PathFinder right now. Please check your connection and try again."
-              : "We couldn't start the demo right now. Please try again."
+            ? err.kind === "timeout"
+              ? "The server may be waking up (free hosting sleeps when idle). Please wait a moment and retry."
+              : err.kind === "network"
+                ? "We couldn't reach PathFinder right now. Please check your connection and try again."
+                : "We couldn't start the demo right now. Please try again."
             : "We couldn't start the demo right now. Please try again.",
         );
       });
