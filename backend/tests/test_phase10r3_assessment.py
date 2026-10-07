@@ -33,7 +33,7 @@ import app.models  # noqa: E402,F401  (register all models on Base)
 
 BANK = {
     q["id"]: q
-    for q in json.load(open(Path(__file__).resolve().parent.parent / "data" / "assessments.json"))
+    for q in json.loads((Path(__file__).resolve().parent.parent / "data" / "assessments.json").read_text(encoding="utf-8"))
 }
 
 PROFILE = {

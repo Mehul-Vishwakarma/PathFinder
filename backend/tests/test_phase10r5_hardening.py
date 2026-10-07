@@ -38,7 +38,7 @@ import app.models  # noqa: E402,F401  (register all models on Base)
 from app.api import auth as auth_module  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
-BANK = {q["id"]: q for q in json.load(open(BACKEND_DIR / "data" / "assessments.json"))}
+BANK = {q["id"]: q for q in json.loads((BACKEND_DIR / "data" / "assessments.json").read_text(encoding="utf-8"))}
 
 _counter = {"n": 0}
 

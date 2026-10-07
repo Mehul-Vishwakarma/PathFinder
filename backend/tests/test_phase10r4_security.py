@@ -145,7 +145,7 @@ def _register(client, name="Learner"):
 
 BANK = {
     q["id"]: q
-    for q in json.load(open(Path(__file__).resolve().parent.parent / "data" / "assessments.json"))
+    for q in json.loads((Path(__file__).resolve().parent.parent / "data" / "assessments.json").read_text(encoding="utf-8"))
 }
 
 
@@ -210,11 +210,11 @@ def test_2_invalid_tokens_401():
         # malformed
         "not-a-token": "Bearer not-a-token",
         "empty": "Bearer ",
-        # wrong signature
+        # wrong signature (32+ byte key to avoid InsecureKeyLengthWarning — still the wrong key)
         "forged": "Bearer " + jwt.encode(
             {"sub": str(lid),
              "exp": int((datetime.now(timezone.utc) + timedelta(hours=1)).timestamp())},
-            "wrong-secret", algorithm="HS256"),
+            "wrong-secret-for-tests-00000000000000", algorithm="HS256"),
         # expired (correct secret, past exp)
         "expired": "Bearer " + jwt.encode(
             {"sub": str(lid),

@@ -18,8 +18,8 @@ from app.models.learner import Learner  # noqa: E402
 from app.models.mastery_history import MasteryHistory  # noqa: E402
 
 c = TestClient(app, raise_server_exceptions=False)
-BANK = {q["id"]: q for q in json.load(open(Path(__file__).resolve().parent.parent / "data" / "assessments.json"))}
-REQ = json.load(open(Path(__file__).resolve().parent.parent / "data" / "career_skills.json"))
+BANK = {q["id"]: q for q in json.loads((Path(__file__).resolve().parent.parent / "data" / "assessments.json").read_text(encoding="utf-8"))}
+REQ = json.loads((Path(__file__).resolve().parent.parent / "data" / "career_skills.json").read_text(encoding="utf-8"))
 
 L_BASE = 9100
 
