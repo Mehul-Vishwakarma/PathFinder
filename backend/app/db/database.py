@@ -20,6 +20,14 @@ def _resolve_database_url() -> str:
     # expects postgresql://.
     if url.startswith("postgres://"):
         url = "postgresql://" + url[len("postgres://"):]
+    # INTERVIEW: SQLAlchemy 2.x maps bare postgresql:// to the psycopg (v3)
+    # driver, which is NOT in requirements.txt — without this pin, Render
+    # crashes at startup with ModuleNotFoundError: No module named 'psycopg'.
+    # psycopg2-binary is the installed driver, so pin the dialect to it.
+    if url.startswith("postgresql://"):
+        url = "postgresql+psycopg2://" + url[len("postgresql://"):]
+    elif url.startswith("postgresql+psycopg://"):
+        url = "postgresql+psycopg2://" + url[len("postgresql+psycopg://"):]
     return url
 
 
