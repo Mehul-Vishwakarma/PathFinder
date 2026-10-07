@@ -10,7 +10,7 @@ from app.api.routes.adaptation import router as adaptation_router
 from app.api.routes.ai_tutor import router as ai_tutor_router
 from app.api.routes.demo import router as demo_router
 
-from app.db.database import Base, engine, ensure_auth_columns
+from app.db.database import Base, engine, ensure_auth_columns, ensure_performance_indexes
 from app.models import (
     Learner,
     Skill,
@@ -27,6 +27,8 @@ from app.models import (
 Base.metadata.create_all(bind=engine)
 # Phase 10R.4: add auth columns to pre-existing dev databases.
 ensure_auth_columns()
+# Performance indexes missing from DBs created before the model gained them.
+ensure_performance_indexes()
 
 app = FastAPI(
     title="PathFinder API",

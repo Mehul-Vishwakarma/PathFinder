@@ -102,3 +102,22 @@ def ensure_auth_columns() -> None:
         # (9.5+), so a genuine failure (e.g. duplicate non-null emails in a
         # hand-edited DB) must surface at startup instead of being swallowed.
         conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_learners_email ON learners (email)"))
+
+
+def ensure_performance_indexes() -> None:
+    """Create performance indexes missing from pre-existing databases.
+
+    create_all() creates fresh tables but never alters existing ones, so DBs
+    created before an index was added to a model (e.g. the deployed Neon DB)
+    need it explicitly. IF NOT EXISTS keeps this idempotent on SQLite and
+    PostgreSQL; safe to run on every startup.
+    """
+    from sqlalchemy import text
+
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_mastery_learner_skill "
+                "ON mastery_history (learner_id, skill_id)"
+            )
+        )
