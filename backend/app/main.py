@@ -22,6 +22,7 @@ from app.models import (
     Progress,
     MasteryHistory,
     AssessmentAttempt,
+    PasswordResetToken,
 )
 
 Base.metadata.create_all(bind=engine)

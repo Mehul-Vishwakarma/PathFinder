@@ -109,12 +109,12 @@ export default function Landing() {
             ) : (
               <>
                 <Link to="/demo" onClick={() => setMenuOpen(false)}>Try Demo</Link>
-                <Link to="/login" onClick={() => setMenuOpen(false)}>Sign In</Link>
+                <Link to="/login?mode=login" onClick={() => setMenuOpen(false)}>Sign In</Link>
               </>
             )}
             {!isAuthenticated && (
               <Link
-                to="/login"
+                to="/login?mode=register"
                 className="landing-cta landing-cta--small"
                 onClick={() => setMenuOpen(false)}
               >
@@ -162,10 +162,10 @@ export default function Landing() {
               {dashboardCta}
               {!isAuthenticated && (
                 <>
-                  <Link to="/login" className="landing-cta landing-cta--secondary">
+                  <Link to="/login?mode=login" className="landing-cta landing-cta--secondary">
                     Sign In
                   </Link>
-                  <Link to="/login" className="landing-cta landing-cta--ghost">
+                  <Link to="/login?mode=register" className="landing-cta landing-cta--ghost">
                     Create Account
                   </Link>
                 </>
@@ -327,7 +327,7 @@ export default function Landing() {
                   <Link to="/demo" className="landing-cta landing-cta--primary">
                     Try the Demo <ArrowRight size={16} aria-hidden />
                   </Link>
-                  <Link to="/login" className="landing-cta landing-cta--secondary">
+                  <Link to="/login?mode=register" className="landing-cta landing-cta--secondary">
                     Create Your Account
                   </Link>
                 </>
@@ -350,7 +350,7 @@ export default function Landing() {
           <span>PathFinder — AI-Powered Personalized Learning Path Recommender</span>
           <span className="landing-footer__links">
             <Link to="/demo">Try Demo</Link>
-            <Link to="/login">Sign In</Link>
+            <Link to="/login?mode=login">Sign In</Link>
           </span>
         </div>
       </footer>

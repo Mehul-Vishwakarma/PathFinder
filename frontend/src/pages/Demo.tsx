@@ -88,7 +88,7 @@ export default function Demo() {
       </div>
       <p className="demo-entry__hint">
         Prefer your own account?{" "}
-        <Link to="/login" className="demo-entry__link">
+        <Link to="/login?mode=login" className="demo-entry__link">
           Sign in or create one <ArrowRight size={12} aria-hidden />
         </Link>
       </p>

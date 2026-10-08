@@ -34,3 +34,24 @@ class MeResponse(BaseModel):
     goal: str
     experience_level: str
     hours_per_week: float
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+
+
+class ResetPasswordRequest(BaseModel):
+    # Raw token as received from the emailed link.
+    token: str = Field(min_length=10, max_length=256)
+    # Same 8-char floor as RegisterRequest so the two paths cannot diverge.
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class GenericMessageResponse(BaseModel):
+    """Deliberately uniform response.
+
+    The forgot-password endpoint returns this for BOTH known and unknown
+    addresses so it can never be used to enumerate registered emails.
+    """
+
+    message: str

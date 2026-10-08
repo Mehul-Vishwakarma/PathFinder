@@ -90,7 +90,7 @@ Interactive docs at `http://127.0.0.1:8000/docs`. Prefixes wired in `backend/app
 | Group | Endpoints |
 |-------|-----------|
 | Health | `GET /`, `GET /health` |
-| Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` |
+| Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/forgot-password`, `GET /api/auth/reset-password` (link check), `POST /api/auth/reset-password` |
 | Profile | `POST /api/profile/create`, `GET /api/profile/{learner_id}`, `POST /api/profile/extract` |
 | Path | `POST /api/path/generate` |
 | Progress | `POST /api/progress/activity`, `POST /api/progress/complete`, `GET /api/progress/{learner_id}`, `GET /api/progress/{learner_id}/skills`, `GET /api/progress/dashboard/{learner_id}`, `GET /api/progress/notifications/{learner_id}`, `GET /api/progress/certificate/{learner_id}` |

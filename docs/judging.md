@@ -25,15 +25,15 @@ PathFinder is an adaptive learning system that continuously recalculates the lea
 
 ## Security story (10R.4)
 
-Registration/login with generic `401` (no user-enumeration oracle) · bcrypt hashing · HS256 bearer tokens (24h default) · server-derived learner identity (token, never client IDs) · ownership checks / IDOR protection (`403`/`404`) · server-controlled assessment bar · fail-closed `AUTH_SECRET_KEY` outside local dev · no secrets committed.
+Registration/login with generic `401` (no user-enumeration oracle) · bcrypt hashing · HS256 bearer tokens (24h default) · server-derived learner identity (token, never client IDs) · ownership checks / IDOR protection (`403`/`404`) · server-controlled assessment bar · fail-closed `AUTH_SECRET_KEY` outside local dev · no secrets committed. Password reset: opaque single-use DB-backed tokens (SHA-256 digest only, never raw), one generic response for known and unknown addresses, per-IP rate limits, SMTP delivery with log fallback.
 
 ## Testing evidence
 
-Backend pytest: 83 passing — auth · authorization/IDOR · prerequisites (ordering, readiness, cycles) · assessment integrity · database integrity (FK, persistence, isolation) · adaptation (strong + weak directions) · integration/regression. Frontend: strict typecheck + production build green.
+Backend pytest: 116 passing — auth · authorization/IDOR · password reset (15) · prerequisites (ordering, readiness, cycles) · assessment integrity · database integrity (FK, persistence, isolation) · adaptation (strong + weak directions) · integration/regression. Frontend: strict typecheck + production build green.
 
 ## Milestone history (condensed)
 
-Skill-gap + path engines → canonical catalog (77 skills) + Gemini extraction → resources (50/20/20/10) → roadmap/progress/dashboard/certificate → assessment (30/70 blend) → adaptation (`cleared_skills`) → AI tutor → React frontend → hardening 10R.1–10R.5 (prereqs, persistence, assessment integrity, auth, test isolation) → 10R.6 deployment audit (config only, no app changes). Live deploy verification is the remaining step (blocked on secrets, no mocks substituted).
+Skill-gap + path engines → canonical catalog (77 skills) + Gemini extraction → resources (50/20/20/10) → roadmap/progress/dashboard/certificate → assessment (30/70 blend) → adaptation (`cleared_skills`) → AI tutor → React frontend → hardening 10R.1–10R.5 (prereqs, persistence, assessment integrity, auth, test isolation) → 10R.6 deployment audit (config only, no app changes) → password reset (opaque single-use tokens, SMTP with log fallback, enumeration-safe). Live deploy verification is the remaining step (blocked on secrets, no mocks substituted).
 
 ## Known limitations (deliberate V1 scope)
 

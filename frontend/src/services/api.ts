@@ -24,6 +24,8 @@ import type {
   CompleteResponse,
   Dashboard,
   DemoStateResponse,
+  ForgotPasswordRequest,
+  GenericMessageResponse,
   HealthResponse,
   LearnerProgress,
   LearnerProfile,
@@ -35,6 +37,7 @@ import type {
   ProfileResponse,
   RecalculateRequest,
   RegisterRequest,
+  ResetPasswordRequest,
   SkillMastery,
 } from "../types/api";
 
@@ -216,6 +219,48 @@ export function login(
 
 export function getMe(signal?: AbortSignal): Promise<MeResponse> {
   return request<MeResponse>("/api/auth/me", { signal });
+}
+
+/**
+ * Request a password reset link. Always resolves with the same message
+ * regardless of whether the address exists — that uniformity is the endpoint's
+ * anti-enumeration contract, so the UI must never branch on it.
+ */
+export function forgotPassword(
+  payload: ForgotPasswordRequest,
+  signal?: AbortSignal,
+): Promise<GenericMessageResponse> {
+  return request<GenericMessageResponse>("/api/auth/forgot-password", {
+    method: "POST",
+    body: payload,
+    signal,
+  });
+}
+
+/**
+ * Read-only check that a reset link is still usable. Does NOT consume the
+ * token — redemption does that once, on submit.
+ */
+export function verifyResetToken(
+  token: string,
+  signal?: AbortSignal,
+): Promise<GenericMessageResponse> {
+  return request<GenericMessageResponse>(
+    `/api/auth/reset-password?token=${encodeURIComponent(token)}`,
+    { signal },
+  );
+}
+
+/** Redeem a reset token and set a new password. */
+export function resetPassword(
+  payload: ResetPasswordRequest,
+  signal?: AbortSignal,
+): Promise<GenericMessageResponse> {
+  return request<GenericMessageResponse>("/api/auth/reset-password", {
+    method: "POST",
+    body: payload,
+    signal,
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -440,6 +485,9 @@ export const api = {
   register,
   login,
   getMe,
+  forgotPassword,
+  verifyResetToken,
+  resetPassword,
   startDemoSession,
   getDemoState,
   createProfile,

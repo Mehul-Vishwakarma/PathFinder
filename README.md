@@ -678,6 +678,9 @@ GET /health
 POST /api/auth/register
 POST /api/auth/login
 GET  /api/auth/me
+POST /api/auth/forgot-password
+GET  /api/auth/reset-password      (read-only link check, ?token=...)
+POST /api/auth/reset-password
 ```
 
 ### Profile
@@ -772,6 +775,9 @@ Authentication
 ├── Password security
 │   └── bcrypt hashing
 │
+├── Password reset
+│   └── Opaque single-use tokens (SHA-256 digest only), SMTP with log fallback
+│
 ├── Learner identity
 │   └── Derived from authenticated token
 │
@@ -830,6 +836,7 @@ Key engineering decisions include:
 * Persisted mastery history
 * JWT authentication
 * bcrypt password hashing
+* Password reset with opaque single-use tokens (no enumeration oracle)
 * Learner ownership and IDOR protection
 * Environment-aware SQLite/PostgreSQL configuration
 * Centralized frontend API client

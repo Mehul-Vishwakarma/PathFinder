@@ -209,8 +209,19 @@
 
 /* Error states: subtle fade only, never shake/bounce. */
 .notice--error,
-.login-error {
+.login-error,
+.auth__error {
   animation: pf-fade-in var(--pf-motion-normal) var(--pf-ease-standard) both;
+}
+
+/* Auth value rail + form: one-shot entrance, same cascade as the hero. */
+.auth__rail-body,
+.auth__card {
+  animation: pf-fade-up var(--pf-motion-slow) var(--pf-ease-emphasized) both;
+}
+
+.auth__card {
+  animation-delay: 60ms;
 }
 
 /* Success notice: gentle fade. */
@@ -228,6 +239,8 @@
     transition: none;
   }
 
+  .auth__rail-body,
+  .auth__card,
   .pf-page,
   .pf-stagger > *,
   .pf-roadmap-seq > *,

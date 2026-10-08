@@ -3,6 +3,8 @@ import { AppShell } from "../components/layout/AppShell";
 import { LearnerProvider, useLearner } from "./LearnerContext";
 import { appRoutes } from "./routes";
 import Login from "../pages/Login";
+import ForgotPassword from "../pages/ForgotPassword";
+import ResetPassword from "../pages/ResetPassword";
 import Landing from "../pages/Landing";
 import Demo from "../pages/Demo";
 import type { JSX } from "react";
@@ -31,6 +33,10 @@ export default function App() {
         <Routes>
           <Route path="/" element={<PublicRoot />} />
           <Route path="/login" element={<Login />} />
+          {/* Password reset is public: the emailed token IS the credential,
+              so these routes must not sit behind RequireAuth. */}
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/demo" element={<Demo />} />
           <Route
             element={

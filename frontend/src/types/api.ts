@@ -456,6 +456,27 @@ export interface MeResponse {
   hours_per_week: number;
 }
 
+/* Password reset (backend/app/schemas/auth.py) */
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  /** Raw token taken from the emailed ?token= query parameter. */
+  token: string;
+  new_password: string;
+}
+
+/**
+ * Uniform response for both reset endpoints. The forgot-password endpoint
+ * returns this same shape for known and unknown addresses, so the client can
+ * never infer whether an email is registered.
+ */
+export interface GenericMessageResponse {
+  message: string;
+}
+
 /* ------------------------------------------------------------------ */
 /* Demo (backend/app/api/routes/demo.py)                                */
 /* ------------------------------------------------------------------ */
