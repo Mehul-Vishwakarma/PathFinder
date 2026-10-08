@@ -454,6 +454,28 @@ export interface MeResponse {
   goal: string;
   experience_level: string;
   hours_per_week: number;
+  /** Phase 10R.7 — persisted target career on the account. */
+  target_career?: string | null;
+}
+
+/* Goal editing (backend/app/api/routes/profile.py PATCH /api/profile/me) */
+
+export interface GoalUpdateRequest {
+  name?: string;
+  target_career?: string;
+  goal_description?: string;
+  experience_level?: string;
+  hours_per_week?: number;
+}
+
+export interface GoalUpdateResponse {
+  message: string;
+  learner_id: number;
+  name: string;
+  target_career: string;
+  goal: string;
+  experience_level: string;
+  hours_per_week: number;
 }
 
 /* Password reset (backend/app/schemas/auth.py) */

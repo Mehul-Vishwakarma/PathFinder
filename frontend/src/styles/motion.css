@@ -229,6 +229,22 @@
   animation: pf-fade-in var(--pf-motion-normal) var(--pf-ease-standard) both;
 }
 
+/* Reusable one-shot entrances for newer surfaces. Same keyframes/tokens as
+   the rest of the system — nothing new is invented. */
+.pf-fade-up {
+  animation: pf-fade-up var(--pf-motion-slow) var(--pf-ease-emphasized) both;
+}
+
+.pf-scale-in {
+  animation: pf-scale-in var(--pf-motion-normal) var(--pf-ease-standard) both;
+}
+
+/* Theme toggle: the icon remounts (key={theme}) and scales in on each flip. */
+.theme-toggle__icon {
+  display: inline-flex;
+  animation: pf-scale-in var(--pf-motion-fast) var(--pf-ease-emphasized) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pf-reveal {
     opacity: 1;
@@ -239,6 +255,9 @@
     transition: none;
   }
 
+  .pf-fade-up,
+  .pf-scale-in,
+  .theme-toggle__icon,
   .auth__rail-body,
   .auth__card,
   .pf-page,

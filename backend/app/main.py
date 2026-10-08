@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import os
 from app.api.routes.profile import router as profile_router
@@ -81,6 +81,23 @@ def root():
 
 @app.get("/health")
 def health_check():
-    return {
-        "status": "healthy"
-    }
+    """Liveness + readiness. The API is only "healthy" when its DB answers.
+
+    A process that is up but cannot reach PostgreSQL would otherwise keep
+    reporting healthy and have Render/Vercel route traffic to a backend that
+    fails every request. A failed probe returns 503 so it surfaces as
+    unhealthy instead.
+    """
+    from sqlalchemy import text
+
+    from app.db.database import engine
+
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail={"status": "unhealthy", "database": "unreachable"},
+        )
+    return {"status": "healthy", "database": "ok"}

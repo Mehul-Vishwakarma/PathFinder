@@ -86,12 +86,15 @@ def register(request: RegisterRequest, db: Session = Depends(get_db)):
         deadline_months=0,
         email=email,
         password_hash=hash_password(request.password),
+        # Phase 10R.7 — persist the career on the account so progress and
+        # certificates scope to it without trusting a per-request value.
+        target_career=request.target_career or "genai_engineer",
     )
     db.add(learner)
     db.commit()
     db.refresh(learner)
     return TokenResponse(
-        access_token=create_access_token(learner.id),
+        access_token=create_access_token(learner.id, learner.token_epoch or 0),
         learner_id=learner.id,
     )
 
@@ -108,7 +111,7 @@ def login(request: LoginRequest, db: Session = Depends(get_db)):
         # distinguishing them lets attackers enumerate registered emails.
         raise HTTPException(status_code=401, detail="Invalid authentication credentials")
     return TokenResponse(
-        access_token=create_access_token(learner.id),
+        access_token=create_access_token(learner.id, learner.token_epoch or 0),
         learner_id=learner.id,
     )
 
@@ -200,4 +203,5 @@ def me(current: Learner = Depends(get_current_learner)):
         goal=current.goal,
         experience_level=current.experience_level,
         hours_per_week=current.hours_per_week,
+        target_career=current.target_career or "genai_engineer",
     )

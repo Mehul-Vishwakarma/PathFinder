@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Loader2, MailCheck } from "lucide-react";
+import { ThemeToggle } from "../components/common/ThemeToggle";
 import { ApiError, api } from "../services/api";
 
 /**
@@ -43,14 +44,17 @@ export default function ForgotPassword() {
 
   if (sent != null) {
     return (
-      <div className="auth">
-        <aside className="auth__rail" aria-hidden={true}>
-          <Link to="/" className="auth__brand">
-            PathFinder
-          </Link>
-          <div className="auth__rail-body">
-            <p className="auth__eyebrow">
-              <MailCheck size={13} /> Check your inbox
+    <div className="auth">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+      <aside className="auth__rail" aria-hidden={true}>
+        <Link to="/" className="auth__brand">
+          PathFinder
+        </Link>
+        <div className="auth__rail-body">
+          <p className="auth__eyebrow">
+            <MailCheck size={13} /> Check your inbox
             </p>
             <h1 className="auth__headline">
               The link is
@@ -75,12 +79,15 @@ export default function ForgotPassword() {
           <p className="auth__rail-foot">Check the spam folder if it hasn't arrived in a few minutes.</p>
         </aside>
 
-        <main className="auth__panel">
+        <main className="auth__panel" id="main-content">
           <div className="auth__panel-top">
             <Link to="/" className="auth__back">
               <ArrowLeft size={13} /> Home
             </Link>
-            <span className="auth__mark" aria-hidden>◈</span>
+            <div className="auth__panel-actions">
+              <ThemeToggle />
+              <span className="auth__mark" aria-hidden>◈</span>
+            </div>
           </div>
           <div className="auth__card">
             <header className="auth__head">
@@ -105,6 +112,9 @@ export default function ForgotPassword() {
 
   return (
     <div className="auth">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
       <aside className="auth__rail" aria-hidden={true}>
         <Link to="/" className="auth__brand">
           PathFinder
@@ -132,12 +142,15 @@ export default function ForgotPassword() {
         <p className="auth__rail-foot">Your password is never stored or emailed — only a link.</p>
       </aside>
 
-      <main className="auth__panel">
+      <main className="auth__panel" id="main-content">
         <div className="auth__panel-top">
           <Link to="/login?mode=login" className="auth__back">
             <ArrowLeft size={13} /> Back to sign in
           </Link>
-          <span className="auth__mark" aria-hidden>◈</span>
+          <div className="auth__panel-actions">
+            <ThemeToggle />
+            <span className="auth__mark" aria-hidden>◈</span>
+          </div>
         </div>
 
         <div className="auth__card">

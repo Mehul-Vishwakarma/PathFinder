@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { Reveal } from "../components/common/Reveal";
+import { ThemeToggle } from "../components/common/ThemeToggle";
 import {
   ArrowRight,
   BarChart3,
@@ -62,13 +63,6 @@ const DIFFERENTIATORS = [
   },
 ] as const;
 
-const HOW_IT_WORKS = [
-  { step: "01", title: "Set your career goal", body: "Pick a target role and how many hours per week you can invest." },
-  { step: "02", title: "Tell PathFinder what you already know", body: "Your current skills become the baseline for gap analysis." },
-  { step: "03", title: "Get a prerequisite-aware learning path", body: "Phased steps with curated resources, ordered by dependencies and priority." },
-  { step: "04", title: "Assess, improve, and let your path adapt", body: "Quizzes update mastery; the path recalculates as you grow." },
-] as const;
-
 export default function Landing() {
   const { isAuthenticated, isDemoMode } = useLearner();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -93,6 +87,9 @@ export default function Landing() {
 
   return (
     <div className="landing">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
       <header className="landing-nav">
         <div className="landing-nav__inner">
           <Link to="/" className="landing-nav__brand">
@@ -125,19 +122,22 @@ export default function Landing() {
               <span className="landing-demo-chip" aria-label="Demo mode active">DEMO</span>
             )}
           </nav>
-          <button
-            type="button"
-            className="landing-nav__toggle"
-            aria-expanded={menuOpen}
-            aria-label="Toggle navigation"
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            <span /><span /><span />
-          </button>
+          <div className="landing-nav__actions pf-fade-in">
+            <ThemeToggle />
+            <button
+              type="button"
+              className="landing-nav__toggle"
+              aria-expanded={menuOpen}
+              aria-label="Toggle navigation"
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <span /><span /><span />
+            </button>
+          </div>
         </div>
       </header>
 
-      <main>
+      <main id="main-content">
         {/* Hero */}
         <section className="landing-hero">
           <div className="landing-container">
@@ -178,8 +178,8 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* What PathFinder does — the product flow */}
-        <section className="landing-section" aria-labelledby="flow-heading">
+        {/* What PathFinder does — the product flow (the single "how it works") */}
+        <section id="how-it-works" className="landing-section" aria-labelledby="flow-heading">
           <div className="landing-container">
             <Reveal>
               <h2 id="flow-heading" className="landing-section__title">What PathFinder does</h2>
@@ -289,24 +289,6 @@ export default function Landing() {
             <p className="landing-preview__note">
               Illustrative only — the demo below runs the real application with real APIs.
             </p>
-          </div>
-        </section>
-
-        {/* How it works */}
-        <section id="how-it-works" className="landing-section landing-section--tinted" aria-labelledby="how-heading">
-          <div className="landing-container">
-            <Reveal>
-              <h2 id="how-heading" className="landing-section__title">How it works</h2>
-            </Reveal>
-            <div className="landing-grid landing-grid--4">
-              {HOW_IT_WORKS.map((s, i) => (
-                <Reveal as="article" key={s.step} className="landing-card" delay={Math.min(i * 50, 200)}>
-                  <div className="landing-card__step">{s.step}</div>
-                  <h3 className="landing-card__title">{s.title}</h3>
-                  <p className="landing-card__body">{s.body}</p>
-                </Reveal>
-              ))}
-            </div>
           </div>
         </section>
 

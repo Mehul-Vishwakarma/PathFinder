@@ -1,6 +1,6 @@
 # INTERVIEW: password reset lives in its own service package — token issuing,
-# delivery transport, and redemption. Delivery is pluggable (SMTP or log) so no
-# mail provider is required to run the feature.
+# delivery transport, and redemption. Delivery is pluggable (SMTP today; SES
+# or an API provider later) and never logs the raw token.
 from app.services.password_reset.delivery import DeliveryResult, hash_token
 from app.services.password_reset.service import (
     ResetTokenInvalid,

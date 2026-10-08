@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Target } from "lucide-react";
+import { Loader2, Search, Target } from "lucide-react";
 import { useLearner } from "../app/LearnerContext";
 import { PageHeader } from "../components/common/PageHeader";
+import { ApiError, api } from "../services/api";
 import { humanizeCareerId } from "../utils/format";
 
 const POPULAR = ["genai_engineer", "ml_engineer", "data_scientist", "backend_developer"];
 
 /**
- * Demo-port (5): Set Goal page inspired by demo SetGoalPage.
- * Writes only to LearnerContext (targetCareer/hoursPerWeek); the backend
- * recalculate endpoint remains the source of gaps and roadmap.
+ * The single place a goal is edited. Saving persists the career and study
+ * hours to the authenticated account (PATCH /api/profile/me), so the choice
+ * survives logout/another browser instead of living only in localStorage.
  */
 export default function SetGoal() {
   const { targetCareer, hoursPerWeek, setTargetCareer, setHoursPerWeek } =
@@ -19,13 +20,34 @@ export default function SetGoal() {
   const [role, setRole] = useState(targetCareer);
   const [hours, setHours] = useState(hoursPerWeek);
   const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  function handleSave() {
-    if (!role.trim()) return;
-    setTargetCareer(role.trim());
-    setHoursPerWeek(hours);
-    setSaved(true);
-    window.setTimeout(() => navigate("/dashboard"), 600);
+  async function handleSave() {
+    if (!role.trim() || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const updated = await api.updateGoal({
+        target_career: role.trim(),
+        hours_per_week: hours,
+      });
+      // Reflect exactly what the server stored (canonical career id).
+      setTargetCareer(updated.target_career);
+      setHoursPerWeek(updated.hours_per_week);
+      setSaved(true);
+      window.setTimeout(() => navigate("/dashboard"), 600);
+    } catch (err) {
+      setError(
+        err instanceof ApiError && err.status === 400
+          ? "That role isn't in the catalog yet. Pick one of the suggested roles."
+          : err instanceof ApiError && (err.kind === "network" || err.kind === "timeout")
+            ? "We couldn't reach PathFinder. Check your connection and try again."
+            : "We couldn't save your goal. Please try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -33,7 +55,7 @@ export default function SetGoal() {
       <PageHeader
         eyebrow="Your target"
         title="Set Your Goal"
-        description="Tell us your dream role so the backend can build the right learning path."
+        description="Tell us your dream role so the backend can build the right learning path. Saved to your account."
       />
       <div className="card" style={{ maxWidth: 640 }}>
         <div className="form-field">
@@ -81,24 +103,39 @@ export default function SetGoal() {
             className="input"
             type="number"
             min={1}
+            max={168}
             value={hours}
             onChange={(e) => setHours(Number(e.target.value) || 1)}
           />
         </div>
+
+        {error != null && (
+          <p role="alert" className="auth__error" style={{ marginTop: 12 }}>
+            {error}
+          </p>
+        )}
 
         <div className="row" style={{ marginTop: 14 }}>
           <button
             type="button"
             className="button"
             onClick={handleSave}
-            disabled={!role.trim()}
+            disabled={!role.trim() || busy}
             style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
           >
-            <Target size={14} aria-hidden /> Save goal
+            {busy ? (
+              <>
+                <Loader2 size={14} className="auth__spinner" aria-hidden /> Saving…
+              </>
+            ) : (
+              <>
+                <Target size={14} aria-hidden /> Save goal
+              </>
+            )}
           </button>
           {saved ? (
             <span className="badge badge--success" role="status">
-              Saved — returning to dashboard…
+              Saved to your account — returning to dashboard…
             </span>
           ) : null}
         </div>

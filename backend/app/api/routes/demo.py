@@ -135,6 +135,9 @@ def start_demo_session(request: Request, db: Session = Depends(get_db)):
         deadline_months=0,
         email=None,          # never loggable-in via /api/auth/login
         password_hash=None,  # no shared demo password anywhere
+        # Phase 10R.7 — persisted career, so demo progress/certificate scope
+        # to the same curriculum the demo seeds against.
+        target_career=_DEMO_TARGET_CAREER,
     )
     db.add(learner)
     try:
@@ -190,7 +193,7 @@ def start_demo_session(request: Request, db: Session = Depends(get_db)):
     db.refresh(learner)
 
     return TokenResponse(
-        access_token=create_access_token(learner.id),
+        access_token=create_access_token(learner.id, learner.token_epoch or 0),
         learner_id=learner.id,
     )
 

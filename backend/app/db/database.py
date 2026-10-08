@@ -97,6 +97,19 @@ def ensure_auth_columns() -> None:
             conn.execute(text("ALTER TABLE learners ADD COLUMN email VARCHAR"))
         if "password_hash" not in cols:
             conn.execute(text("ALTER TABLE learners ADD COLUMN password_hash VARCHAR"))
+        # Phase 10R.7 — session invalidation counter. Existing rows default to 0
+        # so tokens minted before this column stay valid until the next reset.
+        if "token_epoch" not in cols:
+            conn.execute(
+                text(
+                    "ALTER TABLE learners ADD COLUMN token_epoch INTEGER "
+                    "NOT NULL DEFAULT 0"
+                )
+            )
+        # Phase 10R.7 — persisted target career (nullable; API falls back to the
+        # V1 default for rows created before the column existed).
+        if "target_career" not in cols:
+            conn.execute(text("ALTER TABLE learners ADD COLUMN target_career VARCHAR"))
         # Phase 10R.4A: the broad `except Exception: pass` is gone — IF NOT
         # EXISTS makes this idempotent on both SQLite (3.8+) and PostgreSQL
         # (9.5+), so a genuine failure (e.g. duplicate non-null emails in a

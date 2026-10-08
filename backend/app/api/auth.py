@@ -95,27 +95,59 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
-def create_access_token(learner_id: int) -> str:
+# INTERVIEW: bcrypt 5.x raises ValueError above 72 bytes — it does NOT silently
+# truncate. A char-based cap is wrong because multi-byte characters cost more
+# than one byte each, so a 60-character emoji password already exceeds 72 bytes.
+# Cap on BYTES at the schema boundary so an over-long password is a clean 422
+# instead of a 500 from deep inside the hash call.
+MAX_PASSWORD_BYTES = 72
+
+
+def password_within_bcrypt_limit(password: str) -> bool:
+    """True when the UTF-8 byte length fits bcrypt's 72-byte input limit."""
+    return len(password.encode("utf-8")) <= MAX_PASSWORD_BYTES
+
+
+def create_access_token(learner_id: int, token_epoch: int = 0) -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "sub": str(learner_id),
+        # Phase 10R.7 — session epoch. get_current_learner rejects the token
+        # when this no longer matches the learner row (password reset bumps it).
+        "epoch": int(token_epoch),
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(minutes=_AUTH_EXPIRE_MINUTES)).timestamp()),
     }
     return jwt.encode(payload, _AUTH_SECRET, algorithm=_AUTH_ALGORITHM)
 
 
-def decode_access_token(token: str) -> int:
-    """Return the learner id from a valid token, or raise ValueError (→ 401).
+def decode_access_token_claims(token: str) -> tuple[int, int]:
+    """Return (learner_id, token_epoch) from a valid token, or raise ValueError.
 
     Never leaks jwt internals — callers map every failure to a generic
     "Invalid authentication credentials" response.
+
+    A token minted before the `epoch` claim existed carries none; it is treated
+    as epoch 0, which matches every learner row created before the column too,
+    so the rollout does not mass-log-out existing sessions. Only a reset (or
+    any future credential change) moves a row off 0.
     """
     try:
         payload = jwt.decode(token, _AUTH_SECRET, algorithms=[_AUTH_ALGORITHM])
     except jwt.PyJWTError as e:
         raise ValueError(f"invalid token: {e}") from e
     try:
-        return int(payload["sub"])
+        learner_id = int(payload["sub"])
     except (KeyError, TypeError, ValueError) as e:
         raise ValueError("token missing subject") from e
+    try:
+        epoch = int(payload.get("epoch", 0))
+    except (TypeError, ValueError) as e:
+        raise ValueError("token has an invalid epoch claim") from e
+    return learner_id, epoch
+
+
+def decode_access_token(token: str) -> int:
+    """Return the learner id from a valid token, or raise ValueError (→ 401)."""
+    learner_id, _epoch = decode_access_token_claims(token)
+    return learner_id

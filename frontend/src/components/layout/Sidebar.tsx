@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import {
  Award,
   ClipboardCheck,
@@ -26,10 +26,10 @@ const NAV_ITEMS: NavItem[] = [
 export function Sidebar() {
   return (
     <nav className="sidebar" aria-label="Primary">
-      <div className="sidebar__brand">
-        <div className="sidebar__brand-name">PathFinder</div>
-        <div className="sidebar__brand-tagline">Personalized Learning Intelligence</div>
-      </div>
+      <Link to="/" className="sidebar__brand" aria-label="PathFinder home">
+        <span className="sidebar__brand-name">PathFinder</span>
+        <span className="sidebar__brand-tagline">Personalized Learning Intelligence</span>
+      </Link>
 
       <div className="sidebar__section-label">Learning</div>
 

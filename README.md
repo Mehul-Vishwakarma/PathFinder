@@ -776,7 +776,7 @@ Authentication
 │   └── bcrypt hashing
 │
 ├── Password reset
-│   └── Opaque single-use tokens (SHA-256 digest only), SMTP with log fallback
+│   └── Opaque single-use tokens (SHA-256 digest only), SMTP delivery (never logged)
 │
 ├── Learner identity
 │   └── Derived from authenticated token

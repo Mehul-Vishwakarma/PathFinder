@@ -1,20 +1,19 @@
 # Password reset — credential issuing and delivery.
 #
-# DELIVERY: no email provider is wired into this project, so reset links are
-# delivered through a pluggable sender with two supported transports:
+# DELIVERY: reset links are delivered by SMTP (PASSWORD_RESET_SMTP_*), sent
+# with the Python standard library's smtplib/email modules — no new dependency.
 #
-#   1. SMTP (production). Configured entirely through env vars
-#      (PASSWORD_RESET_SMTP_*), sent with the Python standard library's
-#      smtplib/email modules — no new dependency.
-#   2. Log (default, and test/dev). The link is written to the application
-#      log. Without an SMTP configuration this is the ONLY way the link is
-#      delivered, so the feature degrades to "operator relays the link"
-#      rather than silently failing.
+# Phase 10R.7 — there is deliberately NO log transport. A raw reset token
+# written to the application log is a live credential readable by operators,
+# log shippers and support tooling, which defeats the point of storing only a
+# digest. With no SMTP host configured the link is simply not sent and the API
+# response is unchanged (still enumeration-safe); delivery is enabled by
+# setting the SMTP env vars.
 #
 # INTERVIEW: the raw token exists ONLY in the delivered message. The database
-# holds a SHA-256 digest, so neither the log line nor a database dump yields a
-# usable reset credential, and the delivery layer can be swapped (SES, Postmark,
-# SendGrid) without touching the issuing logic.
+# holds a SHA-256 digest, so a database dump yields no usable reset credential,
+# and the delivery layer can be swapped (SES, Postmark, SendGrid) without
+# touching the issuing logic.
 import hashlib
 import logging
 import os
@@ -154,20 +153,25 @@ def _send_via_smtp(email: str, raw_token: str) -> DeliveryResult:
 
 
 def send_password_reset(email: str, raw_token: str) -> DeliveryResult:
-    """Deliver a reset link. Never raises — delivery problems degrade to a
-    logged link so the feature stays usable without a mail provider."""
-    link = _build_link(raw_token)
+    """Deliver a reset link. Never raises.
 
+    Phase 10R.7 — the log fallback is removed: the raw token is never written
+    to the application log. With no SMTP host configured nothing is sent, and
+    the caller's response stays identical (no account enumeration).
+    """
     if _smtp_configured():
         return _send_via_smtp(email, raw_token)
 
-    # No mail provider: the link goes to the application log. Logged at WARNING
-    # so it is visible at default verbosity without being buried as noise.
+    # Deliberately does NOT log the link or token — see module docstring.
     logger.warning(
-        "PASSWORD_RESET_LINK (no SMTP configured; deliver to the user yourself): %s", link
+        "Password reset requested but PASSWORD_RESET_SMTP_HOST is not configured; "
+        "no email was sent."
     )
     return DeliveryResult(
         delivered=False,
-        transport="log",
-        detail="No SMTP configured; reset link written to the application log",
+        transport="disabled",
+        detail=(
+            "No SMTP configured; the reset email was not sent. "
+            "Set PASSWORD_RESET_SMTP_HOST to enable delivery."
+        ),
     )

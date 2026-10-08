@@ -1,7 +1,8 @@
-/* PathFinder — dark premium design system.
-   Concept: a technical “mission console” — deep slate surfaces, signal-blue
-   primary with a teal data-accent, IBM Plex type, hairline borders and soft
-   elevation. Typography and color are routed through tokens below. */
+/* PathFinder design system — warm “ink, moss, and copper”.
+   Concept: a technical field notebook — warm ink-green surfaces, a copper
+   primary with a moss data-accent, a serif display face over a humanist sans
+   for text, hairline borders and soft elevation. Dark and light both route
+   through the tokens below; nothing below hardcodes a raw color. */
 
 /* Demo-port (1): Tailwind v4 utilities (preflight + theme) alongside PF system. */
 @import "tailwindcss";
@@ -3182,4 +3183,89 @@ a.resource-item__title:hover {
   .content {
     padding: 18px;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Accessibility — skip link (visible only when focused)               */
+/* ------------------------------------------------------------------ */
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 200;
+  padding: 9px 14px;
+  border-radius: var(--pf-radius-sm);
+  background: var(--pf-surface);
+  color: var(--pf-text);
+  border: 1px solid var(--pf-border-control);
+  text-decoration: none;
+  font-weight: 600;
+  transition: top 120ms var(--pf-ease);
+}
+
+.skip-link:focus {
+  top: 12px;
+  outline: 2px solid var(--pf-primary);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Theme toggle — persistent across public and signed-in surfaces      */
+/* ------------------------------------------------------------------ */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--pf-border);
+  background: var(--pf-surface-muted);
+  color: var(--pf-text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 140ms var(--pf-ease), color 140ms var(--pf-ease),
+    border-color 140ms var(--pf-ease);
+}
+
+.theme-toggle:hover {
+  background: var(--pf-surface-hover);
+  color: var(--pf-text);
+  border-color: var(--pf-border-control);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--pf-primary);
+  outline-offset: 2px;
+}
+
+.auth__panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.landing-nav__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* A brand that links home must not pick up default link styling. */
+a.sidebar__brand {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.demo-entry {
+  position: relative;
+}
+
+.demo-entry__theme {
+  position: absolute;
+  top: 16px;
+  right: 16px;
 }

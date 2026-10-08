@@ -434,13 +434,15 @@ def test_11_token_carries_no_profile_data():
     _, headers = _register(client, "Ada Lovelace")
     raw = headers["Authorization"].split(" ", 1)[1]
     payload = jwt.decode(raw, options={"verify_signature": False})
-    assert set(payload.keys()) <= {"sub", "iat", "exp"}, payload
+    # `epoch` (Phase 10R.7) is a session counter, not profile data.
+    assert set(payload.keys()) <= {"sub", "iat", "exp", "epoch"}, payload
+    assert set(payload.keys()) >= {"sub", "iat", "exp"}, payload
     blob = json.dumps(payload).lower()
     for secret in ("ada", "lovelace", "goal", "genai", "email", "mastery", "password"):
         assert secret not in blob, (secret, payload)
     engine.dispose()
     path.unlink(missing_ok=True)
-    print("t11 token carries only sub/iat/exp: PASS")
+    print("t11 token carries only sub/iat/exp/epoch: PASS")
 
 
 def test_12_password_hashed_never_exposed():
@@ -496,7 +498,8 @@ def test_13_configured_secret_round_trips_identity():
     payload = jwt.decode(
         issued, auth_module.resolve_auth_secret(), algorithms=["HS256"])
     assert payload["sub"] == str(lid), payload
-    assert set(payload) == {"sub", "iat", "exp"}, payload
+    assert set(payload) == {"sub", "iat", "exp", "epoch"}, payload
+    assert payload["epoch"] == 0, payload
     assert auth_module.decode_access_token(issued) == lid
     assert client.get("/api/auth/me", headers=headers).json()["learner_id"] == lid
 

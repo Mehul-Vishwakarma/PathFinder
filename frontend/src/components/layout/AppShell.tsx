@@ -34,11 +34,14 @@ export function AppShell() {
   const title = TITLES[location.pathname] ?? "PathFinder";
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
       <Sidebar />
       <div className="app-main">
         {isDemoMode && <DemoBanner />}
         <Header title={title} health={health} />
-        <main className="content">
+        <main className="content" id="main-content">
           {/* Scoped boundary: a render error in one page leaves the shell usable. */}
           <ErrorBoundary key={location.pathname} scope={title}>
             {/* Subtle route entrance (opacity/4px, 200ms). Remounts per path

@@ -17,9 +17,11 @@ Covers:
       responses (status + body)
   r10 raw token is never stored (SHA-256 digest only) and never in a response
   r11 demo (credential-less) learners cannot obtain a reset link
-  r12 delivery reports logged-not-emailed when no SMTP is configured
+  r12 with no SMTP configured nothing is sent and the raw token is never logged
   r13 the raw token appears in no API response body
   r14 no reset endpoint requires or accepts a bearer token
+  r15 the verify endpoint is read-only (does not consume the token)
+  r16 a successful reset invalidates bearer sessions issued before it
 """
 import json
 import os
@@ -443,24 +445,45 @@ def test_r11_demo_learner_cannot_reset():
     print("r11 demo (credential-less) learners cannot obtain a reset link: PASS")
 
 
-def test_r12_log_transport_when_no_smtp():
+def test_r12_no_smtp_sends_nothing_and_never_logs_token():
+    """Phase 10R.7 — the log fallback is gone: no token in the logs, ever."""
+    import io
+    import logging as _logging
+
     from app.services.password_reset.delivery import send_password_reset
 
+    raw = "raw-token-value-123-should-never-be-logged"
+    stream = io.StringIO()
+    handler = _logging.StreamHandler(stream)
+    delivery_logger = _logging.getLogger("app.services.password_reset.delivery")
+    previous_level = delivery_logger.level
+
     with _env(PASSWORD_RESET_SMTP_HOST=None):
-        result = send_password_reset("someone@test.local", "raw-token-value-123")
-        assert result.transport == "log"
+        delivery_logger.addHandler(handler)
+        delivery_logger.setLevel(_logging.DEBUG)
+        try:
+            result = send_password_reset("someone@test.local", raw)
+        finally:
+            delivery_logger.removeHandler(handler)
+            delivery_logger.setLevel(previous_level)
+
+        assert result.transport == "disabled"
         assert result.delivered is False
-        assert "log" in result.detail.lower()
+        logged = stream.getvalue()
+        # The whole point: the raw token never reaches the application log.
+        assert raw not in logged, logged
+        # Operators still get an actionable signal that email is unconfigured.
+        assert "PASSWORD_RESET_SMTP_HOST" in logged, logged
 
     with _env(
         PASSWORD_RESET_SMTP_HOST="smtp.test.local",
         PASSWORD_RESET_SMTP_PORT="2525",
     ):
         # Delivery attempt fails (host unreachable) but MUST NOT raise.
-        result = send_password_reset("someone@test.local", "raw-token-value-123")
+        result = send_password_reset("someone@test.local", raw)
         assert result.transport == "smtp"
         assert result.delivered is False
-    print("r12 delivery degrades to a logged link when SMTP is absent: PASS")
+    print("r12 no SMTP -> nothing sent and the raw token is never logged: PASS")
 
 
 def test_r13_raw_token_absent_from_all_responses():
@@ -527,6 +550,47 @@ def test_r15_verify_endpoint_is_read_only():
     engine.dispose()
     path.unlink(missing_ok=True)
     print("r15 verify endpoint is read-only and non-consuming: PASS")
+
+
+def test_r16_reset_invalidates_prior_sessions():
+    """A live bearer session must die when the password is reset.
+
+    The reset exists precisely for the compromised-password case: changing the
+    password without evicting already-issued JWTs would leave the attacker
+    logged in until their 24h token expired.
+    """
+    engine, TestingSession, path = _make_fresh_db()
+    client = _build_client_with_db(TestingSession)
+    lid, email = _register(client)
+
+    # A session established before the reset (stand-in for the attacker's).
+    stolen = client.post(
+        "/api/auth/login", json={"email": email, "password": "password123"}
+    )
+    assert stolen.status_code == 200, stolen.text
+    stolen_headers = {"Authorization": f"Bearer {stolen.json()['access_token']}"}
+    assert client.get("/api/auth/me", headers=stolen_headers).status_code == 200
+
+    raw, _ = _issue_via_service(TestingSession, lid)
+    assert client.post(
+        "/api/auth/reset-password",
+        json={"token": raw, "new_password": "post-reset-pass-15"},
+    ).status_code == 200
+
+    # The pre-reset session is rejected everywhere, with the generic 401.
+    assert client.get("/api/auth/me", headers=stolen_headers).status_code == 401
+    assert client.get(f"/api/progress/{lid}", headers=stolen_headers).status_code == 401
+
+    # The owner can still sign in and gets a working token.
+    again = client.post(
+        "/api/auth/login", json={"email": email, "password": "post-reset-pass-15"}
+    )
+    assert again.status_code == 200, again.text
+    fresh = {"Authorization": f"Bearer {again.json()['access_token']}"}
+    assert client.get("/api/auth/me", headers=fresh).status_code == 200
+    engine.dispose()
+    path.unlink(missing_ok=True)
+    print("r16 reset invalidates bearer sessions issued before it: PASS")
 
 
 import pytest  # noqa: E402

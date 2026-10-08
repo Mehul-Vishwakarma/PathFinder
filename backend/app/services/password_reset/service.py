@@ -101,6 +101,11 @@ def redeem_reset_token(db: Session, raw_token: str, new_password: str) -> Learne
         raise ResetTokenInvalid("Invalid or expired reset token")
 
     learner.password_hash = hash_password(new_password)
+    # Phase 10R.7 — bump the session epoch. Every bearer token minted before
+    # this reset carries the old value and is rejected by get_current_learner,
+    # so a reset forced by a compromised password also evicts the attacker's
+    # live session instead of leaving it valid until its 24h JWT expiry.
+    learner.token_epoch = (learner.token_epoch or 0) + 1
     record.used_at = now
 
     # INTERVIEW: a successful reset must also kill any OTHER outstanding

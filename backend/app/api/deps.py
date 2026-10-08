@@ -9,7 +9,7 @@ from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.api.auth import decode_access_token
+from app.api.auth import decode_access_token_claims
 from app.db.database import get_db
 from app.models import Learner
 
@@ -40,11 +40,17 @@ def get_current_learner(
     if credentials is None or not credentials.credentials:
         raise HTTPException(status_code=401, detail="Authentication required")
     try:
-        learner_id = decode_access_token(credentials.credentials)
+        learner_id, token_epoch = decode_access_token_claims(credentials.credentials)
     except ValueError:
         raise HTTPException(status_code=401, detail="Invalid authentication credentials")
     learner = db.query(Learner).filter(Learner.id == learner_id).first()
     if learner is None:
+        raise HTTPException(status_code=401, detail="Invalid authentication credentials")
+    # Phase 10R.7 — a token minted under an older epoch is dead. This is what
+    # makes a password reset kill sessions that were already live (e.g. an
+    # attacker's) instead of leaving them valid until their 24h expiry. Same
+    # generic 401 as every other credential failure — no epoch detail leaks.
+    if token_epoch != (learner.token_epoch or 0):
         raise HTTPException(status_code=401, detail="Invalid authentication credentials")
     return learner
 

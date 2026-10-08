@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { useLearner } from "../app/LearnerContext";
+import { ThemeToggle } from "../components/common/ThemeToggle";
 import { ApiError, api } from "../services/api";
 
 /**
@@ -53,14 +54,17 @@ export default function Demo() {
 
   return (
     <div className="demo-entry">
-      <div className="card demo-entry__card">
+      <div className="demo-entry__theme">
+        <ThemeToggle />
+      </div>
+      <div className="card demo-entry__card pf-fade-up">
         {status === "error" ? (
           <>
             <h1 className="card__title">Demo unavailable</h1>
-            <p className="card__subtitle" role="alert">
+            <p className="card__subtitle pf-fade-in" role="alert">
               {error}
             </p>
-            <div className="row" style={{ marginTop: 16 }}>
+            <div className="row pf-fade-in" style={{ marginTop: 16 }}>
               <button
                 type="button"
                 className="button"

@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from app.api.deps import get_current_learner, require_learner, require_self_or_404
+from app.data_loader import load_career_requirements, load_careers, load_resources
 from app.db.database import get_db
 from app.models import Activity, Progress, MasteryHistory, Learner, Skill
 from app.schemas.progress import (
@@ -20,6 +21,64 @@ router = APIRouter(
     prefix="/api/progress",
     tags=["Progress Tracking"]
 )
+
+# Fallback for accounts created before target_career was persisted.
+DEFAULT_CAREER = "genai_engineer"
+
+
+def _learner_career(learner: Learner) -> str:
+    """The career this learner is actually working toward."""
+    return (learner.target_career or DEFAULT_CAREER).strip().lower()
+
+
+def _career_resource_ids(career_id: str) -> list[str]:
+    """Resource ids that make up a career's curriculum.
+
+    Curriculum = every curated resource whose skill appears in the career's
+    requirements (career_skills.json). This is the same catalog the path
+    generator recommends from, so "progress" means progress toward the job the
+    learner chose — not merely resources they happened to open.
+    """
+    skill_ids = {row["skill_id"] for row in load_career_requirements(career_id)}
+    if not skill_ids:
+        return []
+    return [r["id"] for r in load_resources() if r.get("skill_id") in skill_ids]
+
+
+def _career_name(career_id: str) -> str:
+    for career in load_careers():
+        if career["id"] == career_id:
+            return career["name"]
+    return career_id.replace("_", " ").title()
+
+
+def _career_progress(all_progress: list[Progress], career_id: str) -> dict:
+    """Progress counts scoped to a career's curriculum.
+
+    A resource outside the curriculum never counts toward completion, and
+    never-started curriculum resources count in the denominator — so 100%
+    genuinely means "finished the plan", which is what unlocks a certificate.
+    """
+    curriculum_ids = _career_resource_ids(career_id)
+    by_resource = {p.resource_id: p for p in all_progress}
+    completed = sum(
+        1 for rid in curriculum_ids
+        if by_resource.get(rid) is not None and by_resource[rid].status == "completed"
+    )
+    in_progress = sum(
+        1 for rid in curriculum_ids
+        if by_resource.get(rid) is not None and by_resource[rid].status == "in_progress"
+    )
+    total = len(curriculum_ids)
+    not_started = max(total - completed - in_progress, 0)
+    return {
+        "ids": curriculum_ids,
+        "total": total,
+        "completed": completed,
+        "in_progress": in_progress,
+        "not_started": not_started,
+        "overall": (completed / total * 100) if total else 0.0,
+    }
 
 
 @router.post("/activity", response_model=dict)
@@ -155,17 +214,16 @@ def get_overall_progress(
     # Phase 10R.4: self-only — another learner's id → 403.
     learner_id = require_self_or_404(learner_id, current)
     require_learner(db, learner_id)
-    # Get all progress records for the learner
+    # Get all progress records for the learner, then score them against the
+    # curriculum for the career the learner actually chose.
     all_progress = db.query(Progress).filter(Progress.learner_id == learner_id).all()
+    stats = _career_progress(all_progress, _learner_career(current))
 
-    total_resources = len(all_progress)
-    completed_resources = sum(1 for p in all_progress if p.status == "completed")
-    in_progress_resources = sum(1 for p in all_progress if p.status == "in_progress")
-    not_started_resources = sum(1 for p in all_progress if p.status == "not_started")
-
-    overall_progress = (
-        (completed_resources / total_resources * 100) if total_resources > 0 else 0.0
-    )
+    total_resources = stats["total"]
+    completed_resources = stats["completed"]
+    in_progress_resources = stats["in_progress"]
+    not_started_resources = stats["not_started"]
+    overall_progress = stats["overall"]
 
     # Get milestones from MasteryHistory
     mastery_records = (
@@ -291,17 +349,17 @@ def get_dashboard(
 ):
     learner_id = require_self_or_404(learner_id, current)
     require_learner(db, learner_id)
-    # Get all progress records for the learner
+    # Get all progress records for the learner, then score them against the
+    # curriculum for the career the learner actually chose.
     all_progress = db.query(Progress).filter(Progress.learner_id == learner_id).all()
+    stats = _career_progress(all_progress, _learner_career(current))
+    curriculum_ids = stats["ids"]
 
-    total_resources = len(all_progress)
-    completed_resources = sum(1 for p in all_progress if p.status == "completed")
-    in_progress_resources = sum(1 for p in all_progress if p.status == "in_progress")
-    not_started_resources = sum(1 for p in all_progress if p.status == "not_started")
-
-    overall_progress = (
-        (completed_resources / total_resources * 100) if total_resources > 0 else 0.0
-    )
+    total_resources = stats["total"]
+    completed_resources = stats["completed"]
+    in_progress_resources = stats["in_progress"]
+    not_started_resources = stats["not_started"]
+    overall_progress = stats["overall"]
 
     # Create progress bar visualization
     filled = int(overall_progress / 10)
@@ -380,17 +438,22 @@ def get_dashboard(
 
     # Estimate time remaining from real resource hours; fall back to 1.0h per unknown resource.
     # INTERVIEW: sums curated estimated_hours so dashboard stays consistent with roadmap totals; defensive fallback keeps V1 working when a resource_id is ad-hoc.
-    try:
-        from app.data_loader import load_resources as _load_res
-
-        _hours_by_id = {r.get("id"): float(r.get("estimated_hours", 1.0) or 1.0) for r in _load_res() if r.get("id")}
-    except Exception:
-        _hours_by_id = {}
-    estimated_time_remaining = 0.0
-    for p in all_progress:
-        if p.status != "completed":
-            estimated_time_remaining += _hours_by_id.get(p.resource_id, 1.0)
-    estimated_time_remaining = round(float(estimated_time_remaining), 2)
+    _hours_by_id = {
+        r.get("id"): float(r.get("estimated_hours", 1.0) or 1.0)
+        for r in load_resources()
+        if r.get("id")
+    }
+    completed_ids = {p.resource_id for p in all_progress if p.status == "completed"}
+    estimated_time_remaining = round(
+        float(
+            sum(
+                _hours_by_id.get(rid, 1.0)
+                for rid in curriculum_ids
+                if rid not in completed_ids
+            )
+        ),
+        2,
+    )
 
     return DashboardResponse(
         learner_id=learner_id,
@@ -479,23 +542,47 @@ def get_certificate(
     current: Learner = Depends(get_current_learner),
 ):
     learner_id = require_self_or_404(learner_id, current)
-    # INTERVIEW: V1 certificate page (no PDF yet) — 404 when no work, 403 until 100%, SHA-256 ID for employer verification.
-    require_learner(db, learner_id)
-    # Check if learner has completed all resources
-    all_progress = db.query(Progress).filter(Progress.learner_id == learner_id).all()
+    # INTERVIEW: V1 certificate page (no PDF yet) — 404 when no work, 403 until
+    # the LEARNER'S OWN career curriculum is 100% complete (not just a set of
+    # resources they happened to open), SHA-256 ID for employer verification.
+    learner = require_learner(db, learner_id)
+    career = _learner_career(learner)
+    curriculum_ids = _career_resource_ids(career)
+    if not curriculum_ids:
+        raise HTTPException(
+            status_code=404,
+            detail="No curriculum resources are defined for this career.",
+        )
 
+    all_progress = db.query(Progress).filter(Progress.learner_id == learner_id).all()
     if not all_progress:
         raise HTTPException(
             status_code=404,
-            detail="No progress records found. Complete some resources first."
+            detail="No progress records found. Complete some resources first.",
         )
 
-    completed_resources = [p for p in all_progress if p.status == "completed"]
-    total_resources = len(all_progress)
-    completion_percent = (len(completed_resources) / total_resources * 100) if total_resources > 0 else 0.0
+    by_resource = {p.resource_id: p for p in all_progress}
+    completed_ids = [
+        rid for rid in curriculum_ids
+        if by_resource.get(rid) is not None and by_resource[rid].status == "completed"
+    ]
+    total_resources = len(curriculum_ids)
+    completion_percent = (
+        len(completed_ids) / total_resources * 100 if total_resources else 0.0
+    )
 
-    # Get completed skill IDs
-    skills_completed = list(set(p.resource_id for p in completed_resources))
+    # Skills completed = career skills the learner has actually covered (a
+    # skill counts once any curriculum resource for it is complete).
+    skill_by_resource = {
+        r["id"]: r.get("skill_id") for r in load_resources() if r.get("id")
+    }
+    skills_completed = sorted(
+        {
+            skill_by_resource[rid]
+            for rid in completed_ids
+            if skill_by_resource.get(rid)
+        }
+    )
 
     # Generate certificate ID
     import hashlib
@@ -504,20 +591,20 @@ def get_certificate(
         f"{learner_id}{dt.now().strftime('%Y-%m-%d')}".encode()
     ).hexdigest()[:16]
 
-    # Check if learner is fully complete
+    # Check if the learner's own curriculum is fully complete
     if completion_percent < 100.0:
         raise HTTPException(
             status_code=403,
-            detail=f"Certificate not yet available. Completion: {round(completion_percent, 1)}%. Need 100%."
+            detail=(
+                f"Certificate not yet available. {_career_name(career)}: "
+                f"{len(completed_ids)} of {total_resources} resources complete "
+                f"({round(completion_percent, 1)}%). Need 100%."
+            ),
         )
 
-    # Get learner name if available
-    learner = db.query(Learner).filter(Learner.id == learner_id).first()
-    learner_name = learner.name if learner else f"Learner-{learner_id}"
-
     return CertificateResponse(
-        learner_name=learner_name,
-        target_career="GenAI Engineer",
+        learner_name=learner.name,
+        target_career=_career_name(career),
         completion_percent=round(completion_percent, 2),
         skills_completed=skills_completed,
         completion_date=dt.now().strftime("%Y-%m-%d"),

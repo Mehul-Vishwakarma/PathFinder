@@ -9,6 +9,7 @@ import {
   Loader2,
   ShieldCheck,
 } from "lucide-react";
+import { ThemeToggle } from "../components/common/ThemeToggle";
 import { ApiError, api } from "../services/api";
 
 /**
@@ -287,6 +288,9 @@ function AuthFrame({
 }) {
   return (
     <div className="auth">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
       <aside className="auth__rail" aria-hidden={true}>
         <Link to="/" className="auth__brand">
           PathFinder
@@ -297,12 +301,15 @@ function AuthFrame({
         </div>
         <p className="auth__rail-foot">{foot}</p>
       </aside>
-      <main className="auth__panel">
+      <main className="auth__panel" id="main-content">
         <div className="auth__panel-top">
           <Link to={back} className="auth__back">
             <ArrowLeft size={13} /> Back
           </Link>
-          <span className="auth__mark" aria-hidden>◈</span>
+          <div className="auth__panel-actions">
+            <ThemeToggle />
+            <span className="auth__mark" aria-hidden>◈</span>
+          </div>
         </div>
         {children}
       </main>

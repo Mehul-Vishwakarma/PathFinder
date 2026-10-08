@@ -1,6 +1,7 @@
 import { useLearner } from "../../app/LearnerContext";
 import { useNavigate } from "react-router-dom";
 import { ConnectionStatus } from "../common/ConnectionStatus";
+import { ThemeToggle } from "../common/ThemeToggle";
 import type { AsyncState } from "../../hooks/useAsync";
 import type { HealthResponse } from "../../types/api";
 
@@ -8,14 +9,6 @@ interface HeaderProps {
   title: string;
   health: AsyncState<HealthResponse>;
 }
-
-const CAREERS: Array<{ id: string; label: string }> = [
-  { id: "genai_engineer", label: "GenAI Engineer" },
-  { id: "ai_engineer", label: "AI Engineer" },
-  { id: "ml_engineer", label: "ML Engineer" },
-  { id: "data_scientist", label: "Data Scientist" },
-  { id: "backend_developer", label: "Backend Developer" },
-];
 
 /**
  * Top bar. The learner identity comes from the auth session (never typed in);
@@ -27,10 +20,6 @@ export function Header({ title, health }: HeaderProps) {
     learnerId,
     isAuthenticated,
     logout,
-    targetCareer,
-    setTargetCareer,
-    hoursPerWeek,
-    setHoursPerWeek,
   } = useLearner();
   const navigate = useNavigate();
 
@@ -49,32 +38,7 @@ export function Header({ title, health }: HeaderProps) {
           </span>
         )}
 
-        <label className="field-inline">
-          Career
-          <select
-            value={targetCareer}
-            aria-label="Target career"
-            onChange={(e) => setTargetCareer(e.target.value)}
-          >
-            {CAREERS.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="field-inline">
-          Hrs/week
-          <input
-            type="number"
-            min={1}
-            value={hoursPerWeek}
-            aria-label="Hours per week"
-            onChange={(e) => setHoursPerWeek(Number(e.target.value))}
-            style={{ width: 56 }}
-          />
-        </label>
+        <ThemeToggle />
 
         {isAuthenticated && (
           <button

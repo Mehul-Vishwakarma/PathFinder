@@ -25,9 +25,10 @@ type Step = "input" | "working" | "confirm";
 
 /**
  * Demo-port (5): onboarding modal inspired by demo OnboardingModal.
- * Difference: parsing uses real POST /api/profile/extract; the modal only
- * writes targetCareer/hoursPerWeek into LearnerContext (backend stays source
- * of gaps/roadmap). Falls back to local parse if backend is unreachable.
+ * Parsing uses real POST /api/profile/extract. This modal is INITIAL CAPTURE
+ * only — it shows the detected values and persists them to the account
+ * (PATCH /api/profile/me); Set Goal is the single place they are edited.
+ * Falls back to local values if the backend is unreachable.
  */
 export function OnboardingModal() {
   const { targetCareer, hoursPerWeek, setTargetCareer, setHoursPerWeek } =
@@ -71,9 +72,23 @@ export function OnboardingModal() {
     }
   }
 
-  function handleConfirm() {
-    setTargetCareer(detectedCareer);
-    setHoursPerWeek(detectedHours);
+  async function handleConfirm() {
+    const career = detectedCareer.trim() || targetCareer;
+    try {
+      // Persist the captured goal to the account so it survives logout and is
+      // the same source of truth Set Goal edits.
+      const updated = await api.updateGoal({
+        target_career: career,
+        hours_per_week: detectedHours,
+      });
+      setTargetCareer(updated.target_career);
+      setHoursPerWeek(updated.hours_per_week);
+    } catch {
+      // Best-effort: onboarding must never block. Keep the values locally;
+      // Set Goal re-saves if this failed.
+      setTargetCareer(career);
+      setHoursPerWeek(detectedHours);
+    }
     markOnboarded();
     setOpen(false);
   }
@@ -88,6 +103,7 @@ export function OnboardingModal() {
       role="dialog"
       aria-modal="true"
       aria-label="Set your learning goal"
+      className="pf-fade-in"
       style={{
         position: "fixed",
         inset: 0,
@@ -99,7 +115,7 @@ export function OnboardingModal() {
         padding: 16,
       }}
     >
-      <div className="card" style={{ maxWidth: 640, width: "100%" }}>
+      <div className="card pf-scale-in" style={{ maxWidth: 640, width: "100%" }}>
         <div className="section-header">
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <span
@@ -136,6 +152,7 @@ export function OnboardingModal() {
           </button>
         </div>
 
+        <div key={step} className="pf-fade-up">
         {step === "input" && (
           <>
             <label className="form-field">
@@ -171,27 +188,18 @@ export function OnboardingModal() {
               </div>
             ) : null}
             <div className="form-grid" style={{ marginTop: error ? 12 : 0 }}>
-              <label className="form-field">
-                Target career (id)
-                <input
-                  className="input"
-                  value={detectedCareer}
-                  onChange={(e) => setDetectedCareer(e.target.value)}
-                />
-              </label>
-              <label className="form-field">
-                Hours per week
-                <input
-                  className="input"
-                  type="number"
-                  min={1}
-                  value={detectedHours}
-                  onChange={(e) =>
-                    setDetectedHours(Number(e.target.value) || hoursPerWeek)
-                  }
-                />
-              </label>
+              <div className="form-field">
+                <span className="metric__label">Target career</span>
+                <div className="badge badge--neutral">{detectedCareer}</div>
+              </div>
+              <div className="form-field">
+                <span className="metric__label">Hours per week</span>
+                <div className="badge badge--neutral">{detectedHours} h/week</div>
+              </div>
             </div>
+            <p className="subtle" style={{ marginTop: 10 }}>
+              We'll save this to your account — change it any time from Set Goal.
+            </p>
             <div className="row" style={{ marginTop: 12 }}>
               <button
                 type="button"
@@ -210,6 +218,7 @@ export function OnboardingModal() {
             </div>
           </>
         )}
+        </div>
       </div>
     </div>
   );

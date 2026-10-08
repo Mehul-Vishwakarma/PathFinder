@@ -6,7 +6,7 @@
     "skill_id": "python",
     "difficulty": "beginner",
     "estimated_hours": 8,
-    "url": "https://example.com",
+    "url": "https://docs.python.org/3/tutorial/",
     "description": "Learn Python programming fundamentals.",
     "tags": ["python", "programming", "basics"]
   },
@@ -17,7 +17,7 @@
     "skill_id": "python",
     "difficulty": "beginner",
     "estimated_hours": 6,
-    "url": "https://example.com",
+    "url": "https://docs.python.org/3/howto/argparse.html",
     "description": "Practice Python by building a small CLI app.",
     "tags": ["python", "project"]
   },
@@ -28,7 +28,7 @@
     "skill_id": "llm_fundamentals",
     "difficulty": "beginner",
     "estimated_hours": 4,
-    "url": "https://example.com",
+    "url": "https://huggingface.co/learn/nlp-course/chapter1/1",
     "description": "Tokens, context windows, and LLM APIs.",
     "tags": ["llm", "fundamentals"]
   },
@@ -39,7 +39,7 @@
     "skill_id": "prompt_engineering",
     "difficulty": "beginner",
     "estimated_hours": 3,
-    "url": "https://example.com",
+    "url": "https://www.promptingguide.ai/",
     "description": "Structured prompts and few-shot patterns.",
     "tags": ["prompting", "llm"]
   },
@@ -50,7 +50,7 @@
     "skill_id": "embeddings",
     "difficulty": "beginner",
     "estimated_hours": 4,
-    "url": "https://example.com",
+    "url": "https://platform.openai.com/docs/guides/embeddings",
     "description": "Learn vector embeddings and semantic similarity.",
     "tags": ["embeddings", "vectors"]
   },
@@ -61,7 +61,7 @@
     "skill_id": "embeddings",
     "difficulty": "intermediate",
     "estimated_hours": 8,
-    "url": "https://example.com",
+    "url": "https://github.com/openai/openai-cookbook/blob/main/examples/Semantic_text_search_using_embeddings.ipynb",
     "description": "Build a small semantic search app using embeddings.",
     "tags": ["embeddings", "semantic-search", "project"]
   },
@@ -72,7 +72,7 @@
     "skill_id": "vector_databases",
     "difficulty": "intermediate",
     "estimated_hours": 5,
-    "url": "https://example.com",
+    "url": "https://www.pinecone.io/learn/vector-database/",
     "description": "Vector DB concepts and indexing basics.",
     "tags": ["vector-db", "retrieval"]
   },
@@ -83,7 +83,7 @@
     "skill_id": "rag_fundamentals",
     "difficulty": "intermediate",
     "estimated_hours": 2,
-    "url": "https://example.com",
+    "url": "https://python.langchain.com/docs/tutorials/rag/",
     "description": "Check RAG ingestion, retrieval, and evaluation basics.",
     "tags": ["rag", "assessment"]
   }

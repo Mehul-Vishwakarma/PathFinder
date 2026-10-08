@@ -23,3 +23,18 @@ services:
         sync: false
       - key: AUTH_SECRET_KEY
         sync: false
+      # Password reset email. Without PASSWORD_RESET_SMTP_HOST the backend
+      # never sends (and never logs) a reset link — the flow is disabled until
+      # real credentials are set here, so no token can leak into logs.
+      - key: FRONTEND_BASE_URL
+        sync: false
+      - key: PASSWORD_RESET_SMTP_HOST
+        sync: false
+      - key: PASSWORD_RESET_SMTP_PORT
+        sync: false
+      - key: PASSWORD_RESET_SMTP_USER
+        sync: false
+      - key: PASSWORD_RESET_SMTP_PASSWORD
+        sync: false
+      - key: PASSWORD_RESET_SMTP_FROM
+        sync: false

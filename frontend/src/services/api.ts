@@ -26,6 +26,8 @@ import type {
   DemoStateResponse,
   ForgotPasswordRequest,
   GenericMessageResponse,
+  GoalUpdateRequest,
+  GoalUpdateResponse,
   HealthResponse,
   LearnerProgress,
   LearnerProfile,
@@ -49,6 +51,15 @@ export const API_BASE_URL: string = (
 
 /** Default request timeout in milliseconds. */
 const DEFAULT_TIMEOUT_MS = 20_000;
+
+/**
+ * Auth calls get 90s instead of the 20s default. Login/register are a real
+ * user's first touch, and free-tier hosting cold-starts after idle (30-60s on
+ * the first request) exactly like the demo session — the 20s default would
+ * show a spurious "unreachable" error on a healthy backend. Override with
+ * VITE_AUTH_TIMEOUT_MS.
+ */
+const AUTH_TIMEOUT_MS = Number(import.meta.env.VITE_AUTH_TIMEOUT_MS) || 90_000;
 
 /* ------------------------------------------------------------------ */
 /* Auth token storage (Phase 10R.4)                                      */
@@ -101,7 +112,7 @@ function extractDetail(body: unknown): string | null {
 }
 
 interface RequestOptions {
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PATCH";
   body?: unknown;
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -203,6 +214,7 @@ export function register(
     method: "POST",
     body: payload,
     signal,
+    timeoutMs: AUTH_TIMEOUT_MS,
   });
 }
 
@@ -214,11 +226,28 @@ export function login(
     method: "POST",
     body: payload,
     signal,
+    timeoutMs: AUTH_TIMEOUT_MS,
   });
 }
 
 export function getMe(signal?: AbortSignal): Promise<MeResponse> {
   return request<MeResponse>("/api/auth/me", { signal });
+}
+
+/**
+ * Persist goal edits to the authenticated account. The account is the source
+ * of truth, so a career/hours change survives logout and other browsers.
+ */
+export function updateGoal(
+  payload: GoalUpdateRequest,
+  signal?: AbortSignal,
+): Promise<GoalUpdateResponse> {
+  return request<GoalUpdateResponse>("/api/profile/me", {
+    method: "PATCH",
+    body: payload,
+    signal,
+    timeoutMs: AUTH_TIMEOUT_MS,
+  });
 }
 
 /**
@@ -234,6 +263,7 @@ export function forgotPassword(
     method: "POST",
     body: payload,
     signal,
+    timeoutMs: AUTH_TIMEOUT_MS,
   });
 }
 
@@ -247,7 +277,7 @@ export function verifyResetToken(
 ): Promise<GenericMessageResponse> {
   return request<GenericMessageResponse>(
     `/api/auth/reset-password?token=${encodeURIComponent(token)}`,
-    { signal },
+    { signal, timeoutMs: AUTH_TIMEOUT_MS },
   );
 }
 
@@ -260,6 +290,7 @@ export function resetPassword(
     method: "POST",
     body: payload,
     signal,
+    timeoutMs: AUTH_TIMEOUT_MS,
   });
 }
 
@@ -485,6 +516,7 @@ export const api = {
   register,
   login,
   getMe,
+  updateGoal,
   forgotPassword,
   verifyResetToken,
   resetPassword,

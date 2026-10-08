@@ -13,6 +13,7 @@ import {
   Target,
 } from "lucide-react";
 import { useLearner } from "../app/LearnerContext";
+import { ThemeToggle } from "../components/common/ThemeToggle";
 import { ApiError, api } from "../services/api";
 
 /**
@@ -84,6 +85,9 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Only animate on an actual mode switch — the card already has a mount reveal,
+  // so animating the children on first paint would double up.
+  const [hasSwitched, setHasSwitched] = useState(false);
 
   const isRegister = mode === "register";
   const strength = useMemo(() => scorePassword(password), [password]);
@@ -96,6 +100,7 @@ export default function Login() {
   function switchMode(next: Mode) {
     setMode(next);
     setError(null);
+    setHasSwitched(true);
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -122,6 +127,9 @@ export default function Login() {
 
   return (
     <div className="auth">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
       {/* Value rail — the "why" behind creating an account. */}
       <aside className="auth__rail" aria-hidden={false}>
         <Link to="/" className="auth__brand">
@@ -153,12 +161,15 @@ export default function Login() {
       </aside>
 
       {/* Form column */}
-      <main className="auth__panel">
+      <main className="auth__panel" id="main-content">
         <div className="auth__panel-top">
           <Link to="/" className="auth__back">
             <ArrowLeft size={13} /> Home
           </Link>
-          <span className="auth__mark" aria-hidden>◈</span>
+          <div className="auth__panel-actions">
+            <ThemeToggle />
+            <span className="auth__mark" aria-hidden>◈</span>
+          </div>
         </div>
 
         <div className="auth__card">
@@ -179,7 +190,10 @@ export default function Login() {
             ))}
           </div>
 
-          <header className="auth__head">
+          <header
+            key={`head-${mode}`}
+            className={`auth__head${hasSwitched ? " pf-fade-up" : ""}`}
+          >
             <h2 className="auth__title">
               {isRegister ? "Create your account" : "Welcome back"}
             </h2>
@@ -196,7 +210,13 @@ export default function Login() {
             </p>
           )}
 
-          <form id="auth-form" onSubmit={handleSubmit} className="auth__form" noValidate={false}>
+          <form
+            id="auth-form"
+            key={`form-${mode}`}
+            onSubmit={handleSubmit}
+            className={`auth__form${hasSwitched ? " pf-fade-up" : ""}`}
+            noValidate={false}
+          >
             {isRegister && (
               <div className="auth__field">
                 <label htmlFor="auth-name">Name <span className="auth__optional">(optional)</span></label>

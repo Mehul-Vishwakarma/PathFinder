@@ -2,11 +2,17 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
-import { clearToken as clearStoredToken, getToken as getStoredToken, setToken as storeToken } from "../services/api";
+import {
+  clearToken as clearStoredToken,
+  getMe,
+  getToken as getStoredToken,
+  setToken as storeToken,
+} from "../services/api";
 
 const LEARNER_ID_KEY = "pathfinder.learnerId";
 const CAREER_KEY = "pathfinder.targetCareer";
@@ -112,6 +118,28 @@ export function LearnerProvider({ children }: { children: ReactNode }) {
     },
     [setLearnerId],
   );
+
+  // Phase 10R.7 — the account is the source of truth for the goal. On load,
+  // and again right after login, hydrate the career and hours from /me so a
+  // change made on another browser (or via PATCH /api/profile/me) shows up.
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    getMe()
+      .then((me) => {
+        if (!active) return;
+        setLearnerId(me.learner_id);
+        if (me.target_career) setTargetCareer(me.target_career);
+        if (Number.isFinite(me.hours_per_week)) setHoursPerWeek(me.hours_per_week);
+      })
+      .catch(() => {
+        // A transient failure keeps the locally stored values; a 401 is handled
+        // by the API layer / route guards.
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, setLearnerId, setTargetCareer, setHoursPerWeek]);
 
   const logout = useCallback(() => {
     clearStoredToken();

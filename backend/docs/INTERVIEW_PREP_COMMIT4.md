@@ -10,7 +10,7 @@
 4. **Allowed difficulty?** `beginner/intermediate/advanced` → numeric 1/2/3 for distance scoring.
 5. **Scoring weights?** `50 skill +20 difficulty +20 preference +10 time =100`.
 6. **Why loader?** `load_resources()` centralizes source — JSON→SQLite→Qdrant later, no matcher change.
-7. **Why temp example.com?** V1 priority schema+matcher; real URLs later with verification.
+7. **Resource URLs?** Curated real links live in `data/resources.json` (official docs, tutorials, cookbooks); the schema still allows a missing URL for offline-only entries.
 8. **Flow?** `Profile → Gap → Path → Required Skills → Matcher → Learn/Practice/Assess`.
 
 ## Interview Q&A
