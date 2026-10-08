@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+
+# Learner-scoped screens are behind auth and must never be indexed: they hold
+# no public content, and indexing them adds nothing to search results.
+Disallow: /dashboard
+Disallow: /roadmap
+Disallow: /skills
+Disallow: /assessment
+Disallow: /tutor
+Disallow: /set-goal
+
+Sitemap: https://path-finder-zeta-blond.vercel.app/sitemap.xml
