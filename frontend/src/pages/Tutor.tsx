@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { BookOpen, Check, Copy, X } from "lucide-react";
 import { EmptyState } from "../components/common/EmptyState";
 import { ErrorState } from "../components/common/ErrorState";
 import { LoadingState } from "../components/common/LoadingState";
@@ -20,6 +21,15 @@ const SUGGESTIONS = [
   "Why did my roadmap change?",
   "What project should I build?",
 ];
+
+const FOLLOW_UPS = [
+  "Give me an example.",
+  "Explain it more simply.",
+  "How does this connect to my goal?",
+];
+
+/** Shown under the answer for a few seconds after copying. */
+const COPIED_MS = 2000;
 
 function apiMessage(error: unknown): string {
   if (error instanceof ApiError && error.status === 503) {
@@ -45,24 +55,32 @@ function groundedSummary(response: AIResponse): ChatMessage["grounded"] {
 }
 
 /**
- * AI tutor conversation. Every answer comes from POST /api/ai/tutor or
- * POST /api/ai/explain with backend-built PathFinder context; React keeps
- * the transcript and input state only. Skill preselection (and an optional
- * drafted question) can arrive via ?skill= / ?ask= links from other pages —
- * nothing is ever sent without the user pressing Send/Explain.
+ * AI tutor Q&A. Every answer comes from POST /api/ai/tutor or
+ * POST /api/ai/explain with backend-built PathFinder context; React keeps the
+ * latest exchange and input state only.
+ *
+ * Deliberately NOT a conversation transcript: the backend answers each
+ * question statelessly with no memory of earlier turns, so the page shows a
+ * single answer at a time instead of implying multi-turn memory it lacks.
+ * Skill preselection (and an optional drafted question) can arrive via
+ * ?skill= / ?ask= links from other pages — nothing is ever sent without the
+ * user tapping or pressing Send.
  */
 export default function Tutor() {
   const { learnerId, targetCareer, hoursPerWeek } = useLearner();
   const [searchParams] = useSearchParams();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState<string>(() => searchParams.get("ask") ?? "");
   const [skillId, setSkillId] = useState<string | null>(() => searchParams.get("skill"));
+  const [exchange, setExchange] = useState<{
+    question: ChatMessage;
+    answer: ChatMessage;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [lastFailed, setLastFailed] = useState<
     { question: string; skill: string | null; mode: "ask" | "explain" } | null
   >(null);
-  const idRef = useRef(1);
 
   const path = useAsync<AdaptationResult>(
     useCallback(
@@ -89,11 +107,6 @@ export default function Tutor() {
   // React) validates it at send time.
   const effectiveSkill = skillId;
 
-  const appendUser = useCallback((text: string) => {
-    const id = idRef.current++;
-    setMessages((prev) => [...prev, { id, role: "user", text }]);
-  }, []);
-
   const runCall = useCallback(
     async (question: string, skill: string | null, mode: "ask" | "explain") => {
       setBusy(true);
@@ -114,18 +127,18 @@ export default function Tutor() {
                 skill_id: skill as string,
                 hours_per_week: hoursPerWeek,
               });
-        const id = idRef.current++;
-        setMessages((prev) => [
-          ...prev,
-          {
-            id,
+        // Single-answer view: the new exchange replaces the previous one.
+        setExchange({
+          question: { id: 1, role: "user", text: question },
+          answer: {
+            id: 2,
             role: "ai",
             text: response.answer,
             kind: mode === "ask" ? "answer" : "explanation",
             skillId: response.skill_id ?? skill,
             grounded: groundedSummary(response),
           },
-        ]);
+        });
         setLastFailed(null);
       } catch (err) {
         setError(apiMessage(err));
@@ -137,26 +150,58 @@ export default function Tutor() {
     [learnerId, targetCareer, hoursPerWeek],
   );
 
-  const handleSend = useCallback(() => {
-    const question = draft.trim();
-    if (!question || busy) return;
-    appendUser(question);
-    setDraft("");
-    void runCall(question, effectiveSkill, "ask");
-  }, [draft, busy, appendUser, runCall, effectiveSkill]);
+  /** Ask anything — from the composer, a suggestion, or a follow-up. */
+  const ask = useCallback(
+    (question: string) => {
+      const trimmed = question.trim();
+      if (!trimmed || busy) return;
+      void runCall(trimmed, effectiveSkill, "ask");
+    },
+    [busy, runCall, effectiveSkill],
+  );
 
-  const handleExplain = useCallback(() => {
-    if (!effectiveSkill || busy) return;
-    const label = `Explain ${humanizeSkillId(effectiveSkill)}.`;
-    appendUser(label);
-    void runCall(label, effectiveSkill, "explain");
-  }, [effectiveSkill, busy, appendUser, runCall]);
+  const handleSend = useCallback(() => {
+    if (!draft.trim()) return;
+    ask(draft);
+    setDraft("");
+  }, [draft, ask]);
+
+  /** One tap on a skill explains it — no dropdown, no second button. */
+  const handleExplainSkill = useCallback(
+    (nextSkill: string) => {
+      if (busy) return;
+      setSkillId(nextSkill);
+      void runCall(
+        `Explain ${humanizeSkillId(nextSkill)}.`,
+        nextSkill,
+        "explain",
+      );
+    },
+    [busy, runCall],
+  );
 
   const handleRetry = useCallback(() => {
     if (!lastFailed || busy) return;
-    appendUser(lastFailed.question);
     void runCall(lastFailed.question, lastFailed.skill, lastFailed.mode);
-  }, [lastFailed, busy, appendUser, runCall]);
+  }, [lastFailed, busy, runCall]);
+
+  const handleCopy = useCallback(async () => {
+    if (!exchange || copied) return;
+    try {
+      await navigator.clipboard.writeText(exchange.answer.text);
+    } catch {
+      // Clipboard access can be denied (permissions, non-secure context);
+      // fall back to selecting via a temporary textarea.
+      const area = document.createElement("textarea");
+      area.value = exchange.answer.text;
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand("copy");
+      document.body.removeChild(area);
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), COPIED_MS);
+  }, [exchange, copied]);
 
   let contextBlock: JSX.Element | null = null;
   if (path.loading) {
@@ -176,6 +221,10 @@ export default function Tutor() {
     );
   }
 
+  const answerMessages: ChatMessage[] = exchange
+    ? [exchange.question, exchange.answer]
+    : [];
+
   return (
     <>
       <PageHeader
@@ -194,23 +243,91 @@ export default function Tutor() {
       <div className="stack-16" style={{ marginTop: 16 }}>
         {contextBlock}
 
-        <section className="card" aria-labelledby="tutor-chat-title">
-          <div className="card__title" id="tutor-chat-title">
-            Conversation
+        <section className="card" aria-labelledby="tutor-ask-title">
+          <div className="card__title" id="tutor-ask-title">
+            Ask the tutor
           </div>
 
-          {messages.length === 0 && !busy ? (
-            <div style={{ marginTop: 12 }}>
-              <EmptyState
-                icon="✎"
-                title="No questions yet"
-                message="Ask about your learning path, or pick a suggestion below. The tutor explains PathFinder's decisions — it never changes them."
-              />
+          <div style={{ marginTop: 12 }}>
+            <span className="metric__label">Suggested questions — tap to ask</span>
+            <div className="row" style={{ marginTop: 6 }}>
+              {SUGGESTIONS.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  className="chip chip--button"
+                  disabled={busy}
+                  onClick={() => ask(suggestion)}
+                >
+                  {suggestion}
+                </button>
+              ))}
             </div>
-          ) : (
+          </div>
+
+          {options.length > 0 ? (
+            <div style={{ marginTop: 14 }}>
+              <span className="metric__label">Explain a skill — tap to explain</span>
+              <div className="row" style={{ marginTop: 6 }}>
+                {options.slice(0, 6).map((rec) => (
+                  <button
+                    key={rec.skill_id}
+                    type="button"
+                    className="chip chip--button"
+                    disabled={busy}
+                    onClick={() => handleExplainSkill(rec.skill_id)}
+                  >
+                    <BookOpen size={13} aria-hidden /> {humanizeSkillId(rec.skill_id)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {effectiveSkill ? (
+            <p className="subtle" style={{ marginTop: 12 }}>
+              Questions are scoped to {humanizeSkillId(effectiveSkill)}.{" "}
+              <button
+                type="button"
+                className="auth__switch-btn"
+                onClick={() => setSkillId(null)}
+              >
+                Ask generally instead <X size={12} aria-hidden />
+              </button>
+            </p>
+          ) : null}
+
+          <div style={{ marginTop: 14 }}>
+            <Composer
+              value={draft}
+              busy={busy}
+              onChange={setDraft}
+              onSend={handleSend}
+            />
+          </div>
+        </section>
+
+        <section className="card" aria-labelledby="tutor-answer-title">
+          <div className="row row--spread">
+            <div className="card__title" id="tutor-answer-title">
+              Answer
+            </div>
+            {exchange && !busy ? (
+              <button
+                type="button"
+                className="button button--secondary button--small"
+                onClick={handleCopy}
+              >
+                {copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}{" "}
+                {copied ? "Copied" : "Copy"}
+              </button>
+            ) : null}
+          </div>
+
+          {exchange || busy ? (
             <div style={{ marginTop: 12 }}>
               <ChatThread
-                messages={messages}
+                messages={answerMessages}
                 thinking={busy}
                 error={error}
                 onRetry={handleRetry}
@@ -220,38 +337,33 @@ export default function Tutor() {
                 }}
               />
             </div>
+          ) : (
+            <div style={{ marginTop: 12 }}>
+              <EmptyState
+                icon="✎"
+                title="No answer yet"
+                message="Tap a suggestion or skill above, or type your own question. The tutor explains PathFinder's decisions — it never changes them."
+              />
+            </div>
           )}
 
-          <div style={{ marginTop: 14 }}>
-            <span className="metric__label">Suggested questions</span>
-            <div className="row" style={{ marginTop: 6 }}>
-              {SUGGESTIONS.map((suggestion) => (
-                <button
-                  key={suggestion}
-                  type="button"
-                  className="chip chip--button"
-                  disabled={busy}
-                  onClick={() => setDraft(suggestion)}
-                >
-                  {suggestion}
-                </button>
-              ))}
+          {exchange && !busy && !error ? (
+            <div style={{ marginTop: 14 }}>
+              <span className="metric__label">Follow up — tap to ask</span>
+              <div className="row" style={{ marginTop: 6 }}>
+                {FOLLOW_UPS.map((followUp) => (
+                  <button
+                    key={followUp}
+                    type="button"
+                    className="chip chip--button"
+                    onClick={() => ask(followUp)}
+                  >
+                    {followUp}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-
-          <div style={{ marginTop: 14 }}>
-            <Composer
-              value={draft}
-              skillId={effectiveSkill}
-              options={options}
-              busy={busy}
-              contextFailed={path.error != null}
-              onChange={setDraft}
-              onSkillChange={setSkillId}
-              onSend={handleSend}
-              onExplain={handleExplain}
-            />
-          </div>
+          ) : null}
         </section>
       </div>
     </>
