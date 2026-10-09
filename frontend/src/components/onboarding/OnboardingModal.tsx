@@ -108,7 +108,7 @@ export function OnboardingModal() {
         position: "fixed",
         inset: 0,
         zIndex: 50,
-        background: "rgba(6, 10, 18, 0.7)",
+        background: "rgba(8, 15, 30, 0.72)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
