@@ -1,0 +1,52 @@
+[
+  {
+    "id": "res_python_1",
+    "title": "Python Core & Object-Oriented Architecture",
+    "type": "course",
+    "skill_id": "python",
+    "difficulty": "beginner",
+    "estimated_hours": 6,
+    "description": "Master data structures, object-oriented design, async primitives, and modern Python 3.12 syntax.",
+    "tags": ["python", "basics"]
+  },
+  {
+    "id": "res_ml_1",
+    "title": "Practical Machine Learning Fundamentals",
+    "type": "tutorial",
+    "skill_id": "machine_learning",
+    "difficulty": "intermediate",
+    "estimated_hours": 8,
+    "description": "Understand supervised/unsupervised learning models, loss functions, and evaluation metrics.",
+    "tags": ["machine_learning", "scikit-learn"]
+  },
+  {
+    "id": "res_llm_1",
+    "title": "Large Language Model Architecture & Foundations",
+    "type": "course",
+    "skill_id": "llm_fundamentals",
+    "difficulty": "intermediate",
+    "estimated_hours": 8,
+    "description": "Deep dive into Transformer self-attention, tokenization, context windows, and model sampling.",
+    "tags": ["llm", "transformers"]
+  },
+  {
+    "id": "res_rag_1",
+    "title": "Production RAG Pipelines & Semantic Search",
+    "type": "project",
+    "skill_id": "rag_fundamentals",
+    "difficulty": "advanced",
+    "estimated_hours": 10,
+    "description": "Build end-to-end RAG systems using vector embeddings, chunking, reranking, and hybrid search.",
+    "tags": ["rag", "vector-search"]
+  },
+  {
+    "id": "res_agent_1",
+    "title": "Autonomous AI Agents & Tool Calling Workflows",
+    "type": "project",
+    "skill_id": "ai_agents",
+    "difficulty": "advanced",
+    "estimated_hours": 10,
+    "description": "Implement ReAct agent loops, structured function calling, memory persistence, and guardrails.",
+    "tags": ["agents", "function-calling"]
+  }
+]

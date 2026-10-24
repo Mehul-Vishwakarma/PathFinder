@@ -1,0 +1,44 @@
+[
+  {
+    "question_id": "q_python_1",
+    "skill_id": "python",
+    "question": "What is the key benefit of using generators (yield) over returning full lists in Python?",
+    "options": [
+      "Memory efficiency by evaluating items lazily on demand.",
+      "Faster execution time for small lists.",
+      "Automatic multi-threading across CPU cores.",
+      "Prevention of global variable mutation."
+    ],
+    "correct_index": 0,
+    "explanation": "Generators evaluate items lazily when requested, conserving RAM when working with large data streams.",
+    "difficulty": "intermediate"
+  },
+  {
+    "question_id": "q_llm_1",
+    "skill_id": "llm_fundamentals",
+    "question": "What is the primary function of the Self-Attention mechanism in Transformer models?",
+    "options": [
+      "Computing relative contextual weights between all tokens in a sequence.",
+      "Compressing token sequences into a fixed 1D vector.",
+      "Enforcing strict deterministic grammatical rules.",
+      "Hashing input words into database IDs."
+    ],
+    "correct_index": 0,
+    "explanation": "Self-attention computes dynamic attention weights between every pair of tokens in the context window.",
+    "difficulty": "intermediate"
+  },
+  {
+    "question_id": "q_rag_1",
+    "skill_id": "rag_fundamentals",
+    "question": "In a Retrieval-Augmented Generation (RAG) system, what role does a Reranker play?",
+    "options": [
+      "Re-evaluates top retrieved chunks using a cross-encoder model to improve context relevance.",
+      "Re-indexes the entire vector database periodically.",
+      "Compresses large PDF files before tokenization.",
+      "Translates user prompts into SQL queries."
+    ],
+    "correct_index": 0,
+    "explanation": "Rerankers score retrieved candidate chunks with cross-attention to filter out noisy passages before LLM synthesis.",
+    "difficulty": "advanced"
+  }
+]

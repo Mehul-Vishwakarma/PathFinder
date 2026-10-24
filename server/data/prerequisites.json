@@ -1,0 +1,15 @@
+[
+  { "skill_id": "machine_learning", "prerequisite_skill_id": "python", "type": "hard" },
+  { "skill_id": "neural_networks", "prerequisite_skill_id": "machine_learning", "type": "hard" },
+  { "skill_id": "transformers", "prerequisite_skill_id": "neural_networks", "type": "hard" },
+  { "skill_id": "llm_fundamentals", "prerequisite_skill_id": "transformers", "type": "soft" },
+  { "skill_id": "prompt_engineering", "prerequisite_skill_id": "llm_fundamentals", "type": "hard" },
+  { "skill_id": "llm_apis", "prerequisite_skill_id": "llm_fundamentals", "type": "hard" },
+  { "skill_id": "embeddings", "prerequisite_skill_id": "llm_fundamentals", "type": "soft" },
+  { "skill_id": "vector_databases", "prerequisite_skill_id": "embeddings", "type": "hard" },
+  { "skill_id": "vector_search", "prerequisite_skill_id": "vector_databases", "type": "hard" },
+  { "skill_id": "rag_fundamentals", "prerequisite_skill_id": "vector_search", "type": "hard" },
+  { "skill_id": "rag_fundamentals", "prerequisite_skill_id": "llm_fundamentals", "type": "hard" },
+  { "skill_id": "ai_agents", "prerequisite_skill_id": "llm_fundamentals", "type": "hard" },
+  { "skill_id": "fastapi", "prerequisite_skill_id": "python", "type": "hard" }
+]
