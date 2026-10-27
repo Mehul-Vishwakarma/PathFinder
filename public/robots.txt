@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+# App routes (dashboard, roadmap, skills, assessment, tutor, set-goal) are
+# client-side noindexed via RouteMeta — kept crawlable so the noindex meta
+# can be read. Login/reset pages are low-value but harmless to index.
+
+Sitemap: https://path-finder-zeta-blond.vercel.app/sitemap.xml

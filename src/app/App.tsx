@@ -6,7 +6,6 @@ import Login from "../pages/Login";
 import ForgotPassword from "../pages/ForgotPassword";
 import ResetPassword from "../pages/ResetPassword";
 import Landing from "../pages/Landing";
-import Demo from "../pages/Demo";
 import { RouteMeta } from "../components/common/RouteMeta";
 import type { JSX } from "react";
 
@@ -18,7 +17,7 @@ function RequireAuth({ children }: { children: JSX.Element }) {
       <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-200 font-medium">
         <div className="flex items-center gap-3">
           <div className="w-5 h-5 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
-          <span>Loading SkillForge AI workspace...</span>
+          <span>Loading PathFinder workspace...</span>
         </div>
       </div>
     );
@@ -35,8 +34,8 @@ function PublicRoot() {
     <>
       <RouteMeta
         path="/"
-        title="SkillForge AI"
-        description="SkillForge AI analyzes your career goal, current skills, and skill gaps to build a prerequisite-aware learning path with assessments, mastery tracking, and an AI tutor — adapting as you grow."
+        title="PathFinder"
+        description="PathFinder analyzes your career goal, current skills, and skill gaps to build a prerequisite-aware learning path with assessments, mastery tracking, and an AI tutor — adapting as you grow."
       />
       <Landing />
     </>
@@ -55,8 +54,8 @@ export default function App() {
               <>
                 <RouteMeta
                   path="/login"
-                  title="Sign in — SkillForge AI"
-                  description="Sign in to SkillForge AI to continue your personalized learning path — your skill gaps, roadmap, and progress are waiting."
+                  title="Sign in — PathFinder"
+                  description="Sign in to PathFinder to continue your personalized learning path — your skill gaps, roadmap, and progress are waiting."
                 />
                 <Login />
               </>
@@ -68,8 +67,8 @@ export default function App() {
               <>
                 <RouteMeta
                   path="/forgot-password"
-                  title="Reset your password — SkillForge AI"
-                  description="Request a single-use password reset link for your SkillForge AI account."
+                  title="Reset your password — PathFinder"
+                  description="Request a single-use password reset link for your PathFinder account."
                 />
                 <ForgotPassword />
               </>
@@ -79,21 +78,8 @@ export default function App() {
             path="/reset-password"
             element={
               <>
-                <RouteMeta path="/reset-password" title="Set a new password — SkillForge AI" noindex />
+                <RouteMeta path="/reset-password" title="Set a new password — PathFinder" noindex />
                 <ResetPassword />
-              </>
-            }
-          />
-          <Route
-            path="/demo"
-            element={
-              <>
-                <RouteMeta
-                  path="/demo"
-                  title="Interactive Demo — SkillForge AI"
-                  description="Explore SkillForge AI with a pre-configured learner: skill-gap analysis, a prerequisite-aware roadmap, assessments, mastery tracking, and an AI tutor."
-                />
-                <Demo />
               </>
             }
           />
@@ -111,7 +97,7 @@ export default function App() {
                 path={path}
                 element={
                   <>
-                    <RouteMeta path={path} title={`${label} — SkillForge AI`} noindex />
+                    <RouteMeta path={path} title={`${label} — PathFinder`} noindex />
                     <Page />
                   </>
                 }

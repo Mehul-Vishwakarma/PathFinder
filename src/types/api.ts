@@ -1,5 +1,5 @@
 /**
-  * SkillForge API types.
+  * PathFinder API types.
   */
 
 export interface LearnerSkill {
@@ -415,9 +415,4 @@ export interface ResetPasswordRequest {
 
 export interface GenericMessageResponse {
   message: string;
-}
-
-export interface DemoStateResponse {
-  learner_id: number;
-  is_demo: boolean;
 }

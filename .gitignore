@@ -1,14 +1,16 @@
-# Python
-venv/
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
-
 # Secrets
 .env
 .env.*
 !.env.example
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Logs
+*.log
+dev-server.log
 
 # Local databases
 *.db
@@ -16,11 +18,11 @@ __pycache__/
 *.sqlite
 *.sqlite3
 
-# Frontend
-node_modules/
-dist/
-*.tsbuildinfo
-
 # Tooling
 .opencode/
-.gstack
+.gstack/
+
+# Python (legacy, kept for stray artifacts)
+__pycache__/
+*.pyc
+.pytest_cache/

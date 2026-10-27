@@ -1,0 +1,24 @@
+# PathFinder
+
+> AI-powered personalized learning path recommender by Mehul Vishwakarma. It measures skill gaps against a target career, resolves prerequisites with a directed graph, generates a phased adaptive roadmap with assessments, and answers questions with a contextual Gemini AI tutor. Built with React 18, TypeScript, Vite, and Express. Core decisions (gaps, ordering, scoring, adaptation) are deterministic; AI only explains them.
+
+## Pages
+
+- [Home](https://path-finder-zeta-blond.vercel.app/): Product overview, how it works, supported career tracks, and FAQ
+- [Sign in](https://path-finder-zeta-blond.vercel.app/login): Create a free profile or sign in to save your roadmap
+
+## Key facts
+
+- Price: free (0 USD)
+- Career tracks: GenAI Engineer (12 weeks), AI Engineer (10 weeks), ML Engineer (14 weeks), Data Scientist (10 weeks), Backend Developer (8 weeks)
+- Catalog: 5 careers, 25 career-skill benchmarks, 13 prerequisite edges, 5 curated resources
+- Mastery update: previous mastery (default 30) plus 25 / 15 / 5 depending on the assessment score band, capped at 100
+- Adaptation: roadmap recalculates after every assessment and progress update
+- Stack: React 18 + TypeScript + Vite frontend, Express + TypeScript backend, in-memory state, Gemini API for explanations and tutoring
+
+## Author
+
+- Mehul Vishwakarma — AI/ML & Software Developer
+- Portfolio: https://mehulvishwakarma.vercel.app/
+- GitHub: https://github.com/mehulvinodv
+- Email: mehulvinodv@gmail.com

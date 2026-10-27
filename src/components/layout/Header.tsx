@@ -18,23 +18,21 @@ export function Header() {
     .join(" ");
 
   return (
-    <header className="h-16 border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40 px-6 flex items-center justify-between gap-8">
+    <header className="h-16 border-b border-slate-800 bg-slate-950 sticky top-0 z-40 px-6 flex items-center justify-between gap-8">
       {/* Zone 1: Single text element wordmark */}
       <Link to="/dashboard" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-white shrink-0">
-        <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-          <Compass className="w-5 h-5" />
-        </div>
-        <span className="bg-gradient-to-r from-white via-slate-100 to-amber-200 bg-clip-text text-transparent">
-          SkillForge AI
+        <span className="w-8 h-8 rounded-md bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+          <Compass className="w-5 h-5" aria-hidden="true" />
         </span>
+        <span>PathFinder</span>
       </Link>
 
       {/* Zone 2: Target Career Context Kicker */}
-      <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/60 border border-slate-700/50 text-xs text-slate-300">
-        <Target className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-        <span>Target Track: <strong className="text-white font-medium">{formattedCareer}</strong></span>
-        <span className="text-slate-500">·</span>
-        <span className="text-slate-400">{learner?.hours_per_week || 10}h/week</span>
+      <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-md border border-slate-800 text-xs text-slate-300">
+        <Target className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+        <span>Target track: <strong className="text-white font-medium">{formattedCareer}</strong></span>
+        <span className="w-px h-3 bg-slate-700 mx-1" aria-hidden="true" />
+        <span className="text-slate-400 font-mono text-[11px]">{learner?.hours_per_week || 10}h/week</span>
         <Link to="/set-goal" className="text-amber-400 hover:text-amber-300 font-medium ml-1">
           Change
         </Link>

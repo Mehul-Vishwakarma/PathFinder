@@ -29,7 +29,7 @@ export default function ForgotPassword() {
             <Compass className="w-6 h-6" />
           </div>
           <span className="bg-gradient-to-r from-white via-slate-100 to-amber-200 bg-clip-text text-transparent">
-            SkillForge AI
+            PathFinder
           </span>
         </Link>
         <h2 className="text-xl font-bold text-white">Reset Password</h2>

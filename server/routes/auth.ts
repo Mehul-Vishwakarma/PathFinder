@@ -86,6 +86,8 @@ authRouter.get("/me", (req: Request, res: Response) => {
 
 authRouter.post("/forgot-password", (req: Request, res: Response) => {
   const { email } = req.body;
+  let devToken: string | undefined;
+
   if (email) {
     const rawToken = `reset_${Math.random().toString(36).substring(2)}_${Date.now()}`;
     store.resetTokens.set(rawToken, {
@@ -93,10 +95,14 @@ authRouter.post("/forgot-password", (req: Request, res: Response) => {
       email: email.toLowerCase(),
       expires_at: Date.now() + 3600000,
     });
+    devToken = rawToken;
   }
+
+  const isDev = process.env.NODE_ENV !== "production";
 
   res.json({
     message: "If an account matching this email exists, a password reset link has been issued.",
+    ...(isDev && devToken ? { dev_reset_token: devToken } : {}),
   });
 });
 

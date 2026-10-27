@@ -42,7 +42,7 @@ export default function Tutor() {
       setMessages([
         {
           sender: "tutor",
-          text: `Hello ${learner?.name || "Learner"}! I am your SkillForge AI Tutor. I am configured with your target career profile (${learner?.target_career?.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}). Ask me any question about concepts, code implementations, or study strategies!`,
+          text: `Hello ${learner?.name || "Learner"}! I am your PathFinder Tutor. I am configured with your target career profile (${learner?.target_career?.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}). Ask me any question about concepts, code implementations, or study strategies!`,
         },
       ]);
     }
@@ -84,7 +84,7 @@ export default function Tutor() {
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight flex items-center gap-2.5">
           <Bot className="w-7 h-7 text-amber-400" />
-          <span>SkillForge AI Tutor</span>
+          <span>PathFinder Tutor</span>
         </h1>
         <p className="text-sm text-slate-400 mt-1">
           Instant contextual explanations powered by Google Gemini API & learner profile context.

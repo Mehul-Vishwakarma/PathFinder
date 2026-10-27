@@ -23,7 +23,6 @@ import type {
   CompleteRequest,
   CompleteResponse,
   Dashboard,
-  DemoStateResponse,
   ForgotPasswordRequest,
   GenericMessageResponse,
   GoalUpdateRequest,
@@ -58,9 +57,8 @@ const DEFAULT_TIMEOUT_MS = 20_000;
 /**
  * Auth calls get 90s instead of the 20s default. Login/register are a real
  * user's first touch, and free-tier hosting cold-starts after idle (30-60s on
- * the first request) exactly like the demo session — the 20s default would
- * show a spurious "unreachable" error on a healthy backend. Override with
- * VITE_AUTH_TIMEOUT_MS.
+ * the first request) — the 20s default would show a spurious "unreachable"
+ * error on a healthy backend. Override with VITE_AUTH_TIMEOUT_MS.
  */
 const AUTH_TIMEOUT_MS = Number(import.meta.env.VITE_AUTH_TIMEOUT_MS) || 90_000;
 
@@ -160,7 +158,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       );
     }
     throw new ApiError(
-      `Could not reach the SkillForge AI backend at ${API_BASE_URL || window.location.origin}. Is it running?`,
+      `Could not reach the PathFinder backend at ${API_BASE_URL || window.location.origin}. Is it running?`,
       "network",
     );
   } finally {
@@ -295,32 +293,6 @@ export function resetPassword(
     signal,
     timeoutMs: AUTH_TIMEOUT_MS,
   });
-}
-
-/* ------------------------------------------------------------------ */
-/* Demo                                                                 */
-/* ------------------------------------------------------------------ */
-
-/**
- * Start a one-click demo session. Creates an isolated, pre-seeded demo
- * learner on the server and returns the SAME TokenResponse contract as
- * login/register — the session then flows through all normal protected APIs.
- * No demo credentials exist anywhere in the frontend.
- *
- * Timeout is 90s (not the default 20s): free-tier hosting cold-starts after
- * idle and can take 30-60s — a normal timeout would wrongly show the demo
- * as unavailable on the first click.
- */
-export function startDemoSession(signal?: AbortSignal): Promise<AuthResponse> {
-  return request<AuthResponse>("/api/demo/session", {
-    method: "POST",
-    signal,
-    timeoutMs: 90_000,
-  });
-}
-
-export function getDemoState(signal?: AbortSignal): Promise<DemoStateResponse> {
-  return request<DemoStateResponse>("/api/demo/state", { signal });
 }
 
 /* ------------------------------------------------------------------ */
@@ -523,8 +495,6 @@ export const api = {
   forgotPassword,
   verifyResetToken,
   resetPassword,
-  startDemoSession,
-  getDemoState,
   createProfile,
   extractProfile,
   generatePath,

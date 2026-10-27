@@ -188,7 +188,7 @@ progressRouter.get("/certificate/:learnerId", (req: Request, res: Response) => {
   const user = store.users.get(learnerId) || store.getUserFromToken(req.headers.authorization);
 
   res.json({
-    learner_name: user?.name || "Alex Vance",
+    learner_name: user?.name || "Learner",
     target_career: user?.target_career || "GenAI Engineer",
     completion_percent: 100,
     skills_completed: ["Python", "LLMs", "RAG Systems", "AI Agents"],

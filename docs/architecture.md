@@ -1,122 +1,110 @@
 # PathFinder — Architecture
 
-> Single source of truth for system design. The LLM interprets and explains; the backend owns every learning-state decision deterministically.
+> Single source of truth for system design. Gemini interprets and explains; the Express backend owns every learning-state decision deterministically.
+
+## Stack
+
+- **Frontend:** React 18 + Vite + TypeScript SPA (`src/`), React Router, Tailwind CSS.
+- **Backend:** Express + TypeScript (`server/`), served in-process. In dev, `vite.config.ts` mounts the Express app as middleware so the SPA and API share one port. In production, `server.ts` serves `dist/` plus the same API.
+- **State:** in-memory store (`server/store.ts`) seeded from JSON files. No external database.
+- **AI:** Google Gemini (`@google/genai`, `gemini-2.5-flash`) via `server/geminiTutor.ts`, optional — deterministic engines work without a key.
 
 ## What AI does vs what the backend does
 
-**Gemini handles:** natural-language goal understanding · learner profile extraction (`POST /api/profile/extract`, 3-layer validation: prompt → filter → Pydantic, constrained to canonical IDs) · explanations (`POST /api/ai/explain`) · tutor responses (`POST /api/ai/tutor`) · contextual feedback.
+**Gemini handles:** goal extraction refinement (`POST /api/profile/extract`), explanations (`POST /api/ai/explain`), tutor responses (`POST /api/ai/tutor`).
 
-**Deterministic backend handles (`backend/app/services/`):** skill-gap calculation (`gap = required − current`, ranked by `gap × importance`: critical `1.0`, high `0.85`, medium `0.65`, low `0.40`) · prerequisite resolution (mastery-aware readiness, Kahn ordering, cycle detection) · mastery thresholds · recommendation ranking · roadmap ordering · progress tracking · assessment scoring · mastery calculation · adaptation.
+**Deterministic backend handles:**
+- skill-gap calculation — `server/pathGenerator.ts`
+- prerequisite-aware roadmap ordering — `server/pathGenerator.ts`
+- assessment scoring and mastery blending — `server/routes/assessment.ts`
+- progress tracking, certificates, notifications — `server/routes/progress.ts`
+- adaptation/recalculation — `server/routes/adaptation.ts`
 
-Every AI response is built from deterministic backend context (`ai_context.py`). This separation makes the system more predictable, testable, and explainable than a prompt → roadmap architecture.
+AI output never replaces backend scoring. If `GEMINI_API_KEY` is missing, AI routes fail gracefully while the rest of the app keeps working.
 
 ## System diagram
 
 ```text
-                    PATHFINDER
-                         │
-                         ▼
-                 React + Vite
-                         │
-                      REST API
-                         │
-                         ▼
-                    FastAPI
-                         │
-        ┌────────────────┼────────────────┐
-        ▼                ▼                ▼
-   Skill Engine     Learning Engine    AI Service
-        │                │                │
-   Skill Gaps      Prerequisites       Gemini
-   Recommendation  Roadmap             Tutor
-   Readiness       Progress
-                   Assessment
-                        │
-                        ▼
-                Adaptive Engine
-                        │
-                        ▼
-              PostgreSQL / Neon
-              Progress + Mastery
+        React SPA (src/)
+              │  fetch /api/*
+              ▼
+        Express (server/)
+    ┌─────────┼──────────┬──────────┐
+    ▼         ▼          ▼          ▼
+  Auth     Path Gen   Assessment  Progress
+    │         │          │          │
+    └─────────┴──────────┴──────────┘
+              │
+              ▼
+      In-memory store (server/store.ts)
+              │  seeded from
+              ▼
+      server/data/*.json
+              │
+              ▼
+      Gemini (extract / explain / tutor only)
 ```
 
-Live deployment:
+Delivery:
 
 ```text
-User → Vercel (React SPA) → Render (FastAPI) → Neon PostgreSQL
-                                                  ↘ Gemini (understand / explain only)
+User → Vercel (static dist/ + SPA rewrite) → Express API → in-memory state → Gemini
+Local: single port 3000 (Vite dev server + Express middleware)
 ```
 
-Authority flow:
+## Data catalog (`server/data/`)
 
-```text
-              Gemini
-                │
-        Understand / Explain
-                │
-                ▼
-          Backend Engine
-                │
-    ┌───────────┼───────────┐
-    ▼           ▼           ▼
-  Gap     Prerequisite   Mastery
-    │           │           │
-    └───────────┼───────────┘
-                ▼
-           Learning Path
-```
+| File | Contents |
+|------|----------|
+| `careers.json` | 5 career targets |
+| `career_skills.json` | 25 career→skill rows with required mastery + importance |
+| `prerequisites.json` | 13 prerequisite edges (`hard` / `soft`) |
+| `resources.json` | 5 curated learning resources |
+| `assessments.json` | 3 assessment questions |
 
-## Engines
-
-| Engine | Location | Owns |
-|--------|----------|------|
-| Skill gap | `services/skills/` | gaps + priority scores |
-| Recommendation | `services/recommendation/` | deterministic ranking |
-| Path | `services/path/` | prerequisite-aware sequence |
-| Resources | `services/resources/` | 50/20/20/10 matcher over 8 curated resources |
-| Roadmap | `services/roadmap/` | dependency-layered phases, milestones, ETA |
-| Assessment | `services/assessment/` | bank, scoring, 30/70 mastery blend |
-| Adaptation | `services/adaptation/` | recalculation + `cleared_skills` |
-| AI | `services/ai/` | Gemini extraction, explanations, tutor context |
-
-## Data catalog (`backend/data/`)
-
-77 skills (`skills_catalog.json`, single source of truth) · 5 careers (`careers.json`; GenAI Engineer flagship, 26 skills) · 70 career-skill rows · 65 prerequisite edges (`hard`/`soft`) · 8 resources · 20 assessment questions / 6 skills. Integrity rule: `career_skills.skill_id` and `prerequisites.*` must exist in the catalog.
+Integrity rule: every `skill_id` referenced in `career_skills.json` and `prerequisites.json` must exist in the skill catalog.
 
 ## API overview
 
-Interactive docs at `http://127.0.0.1:8000/docs`. Prefixes wired in `backend/app/main.py`:
+All routes are JSON over HTTP. Auth uses `Authorization: Bearer <jwt>`.
 
 | Group | Endpoints |
 |-------|-----------|
-| Health | `GET /`, `GET /health` |
-| Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/forgot-password`, `GET /api/auth/reset-password` (link check), `POST /api/auth/reset-password` |
-| Profile | `POST /api/profile/create`, `GET /api/profile/{learner_id}`, `POST /api/profile/extract` |
+| Health | `GET /health` |
+| Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/forgot-password`, `GET /api/auth/reset-password`, `POST /api/auth/reset-password` |
+| Profile | `POST /api/profile/create`, `POST /api/profile/extract`, `PATCH /api/profile/me` |
 | Path | `POST /api/path/generate` |
-| Progress | `POST /api/progress/activity`, `POST /api/progress/complete`, `GET /api/progress/{learner_id}`, `GET /api/progress/{learner_id}/skills`, `GET /api/progress/dashboard/{learner_id}`, `GET /api/progress/notifications/{learner_id}`, `GET /api/progress/certificate/{learner_id}` |
-| Assessment | `POST /api/assessment/start`, `POST /api/assessment/submit`, `GET /api/assessment/{assessment_id}`, `GET /api/assessment/{assessment_id}/result` |
+| Progress | `POST /api/progress/activity`, `POST /api/progress/complete`, `GET /api/progress/:learnerId/skills`, `GET /api/progress/dashboard/:learnerId`, `GET /api/progress/notifications/:learnerId`, `GET /api/progress/certificate/:learnerId` |
+| Assessment | `POST /api/assessment/start`, `POST /api/assessment/submit`, `GET /api/assessment/:id`, `GET /api/assessment/:id/result` |
 | Adaptation | `POST /api/adaptation/recalculate` |
 | AI | `POST /api/ai/explain`, `POST /api/ai/tutor` |
 
 ## Project structure
 
 ```text
-backend/
-  app/main.py · app/api/routes/ · app/services/ · app/models/ · app/schemas/
-  app/db/database.py   # SQLite/PostgreSQL switch (DATABASE_URL unset → SQLite)
-  data/ · tests/ · requirements.txt · .env.example
-frontend/
-  src/app/ src/pages/ src/components/ src/services/api.ts src/types/api.ts
-  vercel.json · package.json · .env.example
-docs/                  # architecture.md · product.md · deployment.md · judging.md
-screenshots/           # 6-shot capture set (see README)
-render.yaml            # Render blueprint (backend)
+src/
+  app/          App shell, routes, contexts (learner, theme), verification
+  pages/        Landing, Login, ForgotPassword, ResetPassword,
+                Dashboard, Roadmap, Skills, Assessment, Tutor, SetGoal
+  components/   common/ · dashboard/ · layout/
+  services/     api.ts (typed API client) · types/api.ts
+  styles/       global.css · motion.css
+server/
+  routes/       auth, profile, path, progress, assessment, adaptation, ai
+  data/         careers, career_skills, prerequisites, resources, assessments
+  store.ts      in-memory state + JWT helpers
+  pathGenerator.ts  gap analysis + prerequisite-aware roadmap
+  geminiTutor.ts    Gemini integration
+server.ts       production/single-process entry (Express + Vite middleware)
+vite.config.ts  dev entry (Express mounted as Vite middleware)
+public/         robots.txt, sitemap.xml, llms.txt, og-image.png
+docs/           architecture.md · product.md · deployment.md · judging.md
 ```
 
 ## Design principles
 
 1. Deterministic decisions, AI-assisted understanding.
 2. Prerequisites before recommendations.
-3. Server-side integrity (identity, scoring, ownership controlled by backend).
-4. Adaptive rather than static (assessment results change future recommendations).
-5. Vertical product flow (complete learner journey over isolated screens).
+3. Server-side integrity (identity, scoring, ownership).
+4. Adaptive rather than static (assessment results reshape the path).
+5. Vertical product flow over isolated screens.

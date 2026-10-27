@@ -6,12 +6,10 @@ interface LearnerContextType {
   learner: MeResponse | null;
   dashboard: Dashboard | null;
   isAuthenticated: boolean;
-  isDemo: boolean;
   isLoading: boolean;
   error: string | null;
   login: (token: string, learnerId: number) => Promise<void>;
   logout: () => void;
-  startDemo: () => Promise<void>;
   refreshLearnerData: () => Promise<void>;
   updateGoal: (data: { target_career?: string; goal_description?: string; experience_level?: string; hours_per_week?: number }) => Promise<void>;
   triggerAdaptation: (result: AdaptationResult) => void;
@@ -22,7 +20,6 @@ const LearnerContext = createContext<LearnerContextType | undefined>(undefined);
 export const LearnerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [learner, setLearner] = useState<MeResponse | null>(null);
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
-  const [isDemo, setIsDemo] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,7 +28,6 @@ export const LearnerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (!token) {
       setLearner(null);
       setDashboard(null);
-      setIsDemo(false);
       setIsLoading(false);
       return;
     }
@@ -41,14 +37,6 @@ export const LearnerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     try {
       const me = await api.getMe();
       setLearner(me);
-
-      // Check demo state
-      try {
-        const demoState = await api.getDemoState();
-        setIsDemo(demoState.is_demo);
-      } catch {
-        setIsDemo(false);
-      }
 
       // Fetch dashboard
       const dash = await api.getDashboard(me.learner_id);
@@ -81,21 +69,6 @@ export const LearnerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     api.clearToken();
     setLearner(null);
     setDashboard(null);
-    setIsDemo(false);
-  };
-
-  const startDemoHandler = async () => {
-    setIsLoading(true);
-    try {
-      const res = await api.startDemoSession();
-      api.setToken(res.access_token);
-      await fetchLearnerAndDashboard();
-    } catch (err: any) {
-      console.error("Error starting demo:", err);
-      setError(err.message || "Could not start demo session");
-    } finally {
-      setIsLoading(false);
-    }
   };
 
   const updateGoalHandler = async (data: {
@@ -143,12 +116,10 @@ export const LearnerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         learner,
         dashboard,
         isAuthenticated: !!learner,
-        isDemo,
         isLoading,
         error,
         login: loginHandler,
         logout: logoutHandler,
-        startDemo: startDemoHandler,
         refreshLearnerData: fetchLearnerAndDashboard,
         updateGoal: updateGoalHandler,
         triggerAdaptation: triggerAdaptationHandler,

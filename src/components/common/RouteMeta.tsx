@@ -7,28 +7,49 @@ interface RouteMetaProps {
   noindex?: boolean;
 }
 
-export function RouteMeta({ title, description, noindex }: RouteMetaProps) {
+function upsertMeta(attr: "name" | "property", key: string, content: string) {
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement("meta");
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute("content", content);
+}
+
+export function RouteMeta({ path, title, description, noindex }: RouteMetaProps) {
   useEffect(() => {
-    document.title = title ? `${title}` : "SkillForge AI — Adaptive Learning Platform";
+    const fullTitle = title ? `${title}` : "PathFinder — Adaptive Learning Platform";
+    document.title = fullTitle;
 
-    let metaDesc = document.querySelector('meta[name="description"]');
-    if (description) {
-      if (!metaDesc) {
-        metaDesc = document.createElement("meta");
-        metaDesc.setAttribute("name", "description");
-        document.head.appendChild(metaDesc);
-      }
-      metaDesc.setAttribute("content", description);
-    }
+    if (description) upsertMeta("name", "description", description);
 
-    let metaRobots = document.querySelector('meta[name="robots"]');
-    if (!metaRobots) {
-      metaRobots = document.createElement("meta");
-      metaRobots.setAttribute("name", "robots");
-      document.head.appendChild(metaRobots);
+    upsertMeta(
+      "name",
+      "robots",
+      noindex ? "noindex, nofollow" : "index, follow"
+    );
+
+    // SPA routes share one HTML document — keep canonical + OG tags in sync
+    // with the active route so shares and rendered crawls see the right URL.
+    const url = `${window.location.origin}${path === "/" ? "/" : path}`;
+
+    let canonical = document.head.querySelector<HTMLLinkElement>(
+      'link[rel="canonical"]'
+    );
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.setAttribute("rel", "canonical");
+      document.head.appendChild(canonical);
     }
-    metaRobots.setAttribute("content", noindex ? "noindex, nofollow" : "index, follow");
-  }, [title, description, noindex]);
+    canonical.setAttribute("href", url);
+
+    upsertMeta("property", "og:url", url);
+    upsertMeta("property", "og:title", fullTitle);
+    if (description) upsertMeta("property", "og:description", description);
+    upsertMeta("name", "twitter:title", fullTitle);
+    if (description) upsertMeta("name", "twitter:description", description);
+  }, [path, title, description, noindex]);
 
   return null;
 }

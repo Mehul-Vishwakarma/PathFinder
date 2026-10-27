@@ -49,14 +49,14 @@ PathFinder does not simply recommend learning resources. It models what the lear
 
 ## Prerequisite-aware learning
 
-Skills sit in a directed graph (65 edges over 77 skills, typed `hard`/`soft`). A skill is `ready` only when its prerequisites meet required mastery — otherwise `blocked` with the unresolved prerequisites listed.
+Skills sit in a directed graph (13 typed `hard`/`soft` prerequisite edges in `server/data/prerequisites.json`, resolved by `server/pathGenerator.ts`). A skill is `ready` only when its prerequisites meet required mastery — otherwise `blocked`, with the unresolved prerequisites listed in `blocked_by`.
 
 ```text
 Python → ML Fundamentals → LLM Fundamentals → Embeddings
    → Vector Databases → RAG → Agents
 ```
 
-Ordering uses Kahn topological sorting with cycle detection (`find_prerequisite_cycle` raises instead of emitting a fake order). Example from the catalog: `rag_fundamentals` requires `retrieval` + `llm_fundamentals` (hard); a learner asking for RAG with zero embeddings mastery is told to build embeddings first, with the reason attached to the step.
+Example from the data: `rag_fundamentals` requires `retrieval` + `llm_fundamentals` (hard); a learner asking for RAG with zero embeddings mastery is told to build embeddings first, with the reason attached to the step.
 
 ## Adaptive learning (the money shot)
 
@@ -73,11 +73,11 @@ RAG
 
 ## Assessment + mastery
 
-- 20 questions across 6 skills (`python`, `embeddings`, `llm_fundamentals`, `prompt_engineering`, `vector_databases`, `rag_fundamentals`) in `backend/data/assessments.json`
-- `POST /api/assessment/start` (`learner_id`, `skill_id`, `num_questions` 1–10, `required_mastery`) — correct answers never leak before submit
-- Server-controlled required mastery; answers-only submit; duplicate/replay POSTs are idempotent
-- Canonical blend (from `assessment_service.py`): `new_mastery = round(0.3 × previous + 0.7 × assessment_percentage, 2)`
-- Every scoring event appends `MasteryHistory(source=quiz)`, visible per-skill and on the global timeline
+- 3 seeded questions in `server/data/assessments.json`; if a skill has no seeded question, `server/routes/assessment.ts` generates a 3-question fallback set so every skill is assessable
+- `POST /api/assessment/start` (`learner_id`, `skill_id`, `num_questions` up to the seeded count, optional `target_career`) — correct answers and explanations are stripped before the response
+- Server-controlled scoring; the public question payload never contains `correct_index`
+- Mastery rule (`server/routes/assessment.ts`): previous mastery (default 30) + 25 when score ≥ 80%, + 15 when ≥ 50%, else + 5; capped at 100
+- Skips replays: a submitted assessment session cannot be submitted twice
 
 ## Example journey
 
@@ -85,7 +85,7 @@ RAG
 
 PathFinder: goal → learner profile → current skills → skill gap → prerequisite check → learning path → resources → assessment → mastery → adaptation. The learner gets a path based on current learning state, not a generic course list.
 
-## Demo script (5–7 min full, 2–3 min quick)
+## Walkthrough script (5–7 min full, 2–3 min quick)
 
 1. Enter career goal → 2. AI extracts profile → 3. Show skill gaps → 4. Show blocked/ready prerequisites → 5. Generate roadmap → 6. Open a milestone → 7. Take assessment → 8. Show mastery change → 9. Show changed roadmap → 10. Ask AI why the roadmap changed.
 
