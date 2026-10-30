@@ -66,25 +66,25 @@ export function LearningActivitySummary({ dashboard }: LearningActivitySummaryPr
   });
 
   return (
-    <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-5">
+    <div className="p-6 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-5">
       {/* Header & Filter Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
+          <div className="p-2.5 rounded-xl bg-[var(--accent-gold)]/10 text-[var(--accent-gold)] border border-[var(--accent-gold)]/20">
             <Activity className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-white">Learning Activity Summary</h3>
-            <p className="text-xs text-slate-400">Overview of recent assessment scores and completed roadmap milestones</p>
+            <h3 className="text-lg font-bold text-[var(--text-main)]">Learning Activity Summary</h3>
+            <p className="text-[10px] text-[var(--text-muted)]">Overview of recent assessment scores and completed roadmap milestones</p>
           </div>
         </div>
 
         {/* Interactive Filter Segmented Control */}
-        <div className="flex items-center gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800 text-xs shrink-0">
+        <div className="flex items-center gap-1 p-1 bg-[var(--bg-primary)] rounded-xl border border-[var(--border-color)] text-[10px] shrink-0">
           <button
             onClick={() => setFilter("all")}
             className={`px-3 py-1.5 font-medium rounded-lg transition-colors ${
-              filter === "all" ? "bg-slate-800 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"
+              filter === "all" ? "bg-[var(--bg-card-hover)] text-[var(--text-main)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
             }`}
           >
             All Activity
@@ -92,7 +92,7 @@ export function LearningActivitySummary({ dashboard }: LearningActivitySummaryPr
           <button
             onClick={() => setFilter("assessments")}
             className={`px-3 py-1.5 font-medium rounded-lg transition-colors ${
-              filter === "assessments" ? "bg-slate-800 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"
+              filter === "assessments" ? "bg-[var(--bg-card-hover)] text-[var(--text-main)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
             }`}
           >
             Assessments
@@ -100,7 +100,7 @@ export function LearningActivitySummary({ dashboard }: LearningActivitySummaryPr
           <button
             onClick={() => setFilter("milestones")}
             className={`px-3 py-1.5 font-medium rounded-lg transition-colors ${
-              filter === "milestones" ? "bg-slate-800 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"
+              filter === "milestones" ? "bg-[var(--bg-card-hover)] text-[var(--text-main)] shadow-sm" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
             }`}
           >
             Milestones
@@ -115,13 +115,13 @@ export function LearningActivitySummary({ dashboard }: LearningActivitySummaryPr
           return (
             <div
               key={item.id}
-              className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-slate-700 transition-colors"
+              className="p-4 rounded-xl bg-[var(--bg-primary)]/60 border border-[var(--border-color)]/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[var(--border-strong)] transition-colors"
             >
               <div className="flex items-center gap-3">
                 <div
                   className={`p-2.5 rounded-xl border shrink-0 ${
                     isAssessment
-                      ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                      ? "bg-[var(--accent-gold)]/10 text-[var(--accent-gold)] border-[var(--accent-gold)]/20"
                       : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                   }`}
                 >
@@ -129,21 +129,21 @@ export function LearningActivitySummary({ dashboard }: LearningActivitySummaryPr
                 </div>
 
                 <div className="space-y-0.5">
-                  <div className="text-sm font-semibold text-slate-100">{item.title}</div>
-                  <div className="text-xs text-slate-400 flex items-center gap-2">
+                  <div className="text-sm font-semibold text-[var(--text-main)]">{item.title}</div>
+                  <div className="text-[10px] text-[var(--text-muted)] flex items-center gap-2">
                     <span>{item.detail}</span>
                     <span aria-hidden="true">·</span>
                     <span>{item.date}</span>
                   </div>
                 </div>
-              </div>
 
-              <div className="flex items-center gap-3 text-right sm:text-right shrink-0">
-                <div>
-                  <div className="text-sm font-bold text-slate-100 tabular-nums">{item.score}%</div>
-                  <div className="text-[11px] text-emerald-400 font-medium flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" />
-                    <span>{item.status}</span>
+                <div className="flex items-center gap-3 text-right sm:text-right shrink-0">
+                  <div>
+                    <div className="text-sm font-bold text-[var(--text-main)] tabular-nums">{item.score}%</div>
+                    <div className="text-[10px] text-emerald-400 font-medium flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3" />
+                      <span>{item.status}</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -153,10 +153,10 @@ export function LearningActivitySummary({ dashboard }: LearningActivitySummaryPr
       </div>
 
       {/* Footer Navigation Link */}
-      <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs">
+      <div className="pt-2 border-t border-[var(--border-color)]/80 flex items-center justify-between text-[10px]">
         <Link
           to="/assessment"
-          className="text-amber-400 hover:text-amber-300 font-semibold inline-flex items-center gap-1"
+          className="text-[var(--accent-gold)] hover:text-[var(--accent-gold)] font-semibold inline-flex items-center gap-1"
         >
           <span>Take New Assessment</span>
           <ArrowRight className="w-3.5 h-3.5" />
@@ -164,7 +164,7 @@ export function LearningActivitySummary({ dashboard }: LearningActivitySummaryPr
 
         <Link
           to="/roadmap"
-          className="text-slate-400 hover:text-slate-200 inline-flex items-center gap-1"
+          className="text-[var(--text-muted)] hover:text-[var(--text-main)] inline-flex items-center gap-1"
         >
           <Layers className="w-3.5 h-3.5" />
           <span>View Full Roadmap</span>

@@ -40,15 +40,15 @@ export default function SetGoal() {
   return (
     <div className="space-y-8 max-w-2xl mx-auto animate-fade-in">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Edit Career Goal & Preferences</h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-main)] tracking-tight">Edit Career Goal & Preferences</h1>
+        <p className="text-sm text-[var(--text-muted)] mt-1">
           Updating your target career or weekly study hours will automatically recalculate your skill gaps and roadmap.
         </p>
       </div>
 
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-6">
+      <div className="p-6 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-6">
         {saved && (
-          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold flex items-center gap-2">
+          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-semibold flex items-center gap-2">
             <Check className="w-4 h-4 shrink-0" />
             <span>Goal updated! Recalculating roadmap and redirecting...</span>
           </div>
@@ -56,13 +56,13 @@ export default function SetGoal() {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">Target Career Role</label>
+            <label className="block text-[10px] font-medium text-[var(--text-muted)] mb-1.5">Target Career Role</label>
             <div className="relative">
-              <Target className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+              <Target className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-3" />
               <select
                 value={targetCareer}
                 onChange={(e) => setTargetCareer(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500"
+                className="w-full pl-9 pr-3 py-2.5 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-xl text-sm text-[var(--text-main)] focus:outline-none focus:border-[var(--accent-gold)]"
               >
                 <option value="genai_engineer">GenAI Engineer</option>
                 <option value="ai_engineer">AI Engineer</option>
@@ -74,25 +74,25 @@ export default function SetGoal() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">Personal Goal Description</label>
+            <label className="block text-[10px] font-medium text-[var(--text-muted)] mb-1.5">Personal Goal Description</label>
             <textarea
               rows={3}
               value={goalDesc}
               onChange={(e) => setGoalDesc(e.target.value)}
               placeholder="e.g. Master RAG architectures and multi-agent workflows to transition into AI consulting."
-              className="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500"
+              className="w-full p-3 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-xl text-sm text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-gold)]"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">Experience Level</label>
+              <label className="block text-[10px] font-medium text-[var(--text-muted)] mb-1.5">Experience Level</label>
               <div className="relative">
-                <Award className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                <Award className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-3" />
                 <select
                   value={experienceLevel}
                   onChange={(e) => setExperienceLevel(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500"
+                  className="w-full pl-9 pr-3 py-2.5 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-xl text-sm text-[var(--text-main)] focus:outline-none focus:border-[var(--accent-gold)]"
                 >
                   <option value="Beginner">Beginner</option>
                   <option value="Intermediate">Intermediate</option>
@@ -102,26 +102,26 @@ export default function SetGoal() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">Weekly Study Time (Hours)</label>
+              <label className="block text-[10px] font-medium text-[var(--text-muted)] mb-1.5">Weekly Study Time (Hours)</label>
               <div className="relative">
-                <Clock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                <Clock className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-3" />
                 <input
                   type="number"
                   min="2"
                   max="60"
                   value={hoursPerWeek}
                   onChange={(e) => setHoursPerWeek(Number(e.target.value))}
-                  className="w-full pl-9 pr-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500"
+                  className="w-full pl-9 pr-3 py-2.5 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-xl text-sm text-[var(--text-main)] focus:outline-none focus:border-[var(--accent-gold)]"
                 />
               </div>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-800 flex justify-end">
+          <div className="pt-4 border-t border-[var(--border-color)] flex justify-end">
             <button
               type="submit"
               disabled={saving}
-              className="px-6 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-sm transition-colors shadow-lg shadow-amber-500/10 flex items-center gap-2"
+              className="px-6 py-2.5 bg-[var(--accent-gold)] hover:bg-[var(--accent-gold)] text-[var(--text-main)] font-bold rounded-xl text-sm transition-colors shadow-lg shadow-[var(--accent-gold)]/10 flex items-center gap-2"
             >
               <span>{saving ? "Saving Changes..." : "Save Goal & Recalculate Path"}</span>
               <ArrowRight className="w-4 h-4" />

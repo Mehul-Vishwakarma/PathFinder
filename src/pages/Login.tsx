@@ -6,8 +6,8 @@ import { useLearner } from "../app/LearnerContext";
 import { DEMO_CREDENTIALS } from "../constants/demo";
 
 const fieldClass =
-  "w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-md text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500/40";
-const labelClass = "block text-xs font-medium text-slate-400 mb-1.5";
+  "w-full pl-9 pr-3 py-2 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-md text-sm text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-gold)] focus-visible:ring-1 focus-visible:ring-[var(--accent-gold)]/40";
+const labelClass = "block text-[10px] font-medium text-[var(--text-muted)] mb-1.5";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -60,22 +60,22 @@ export default function Login() {
   };
 
   const tabClass = (active: boolean) =>
-    `flex-1 py-2.5 text-xs font-semibold border-b-2 -mb-px transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-500/40 ${
+    `flex-1 py-2.5 text-[10px] font-semibold border-b-2 -mb-px transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-gold)]/40 ${
       active
-        ? "border-amber-500 text-white"
-        : "border-transparent text-slate-500 hover:text-slate-200"
+        ? "border-[var(--accent-gold)] text-[var(--text-main)]"
+        : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]"
     }`;
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 text-slate-100 font-sans">
+    <div className="min-h-screen bg-[var(--bg-primary)] flex flex-col justify-center py-12 sm:px-6 lg:px-8 text-[var(--text-main)] font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-3">
-        <Link to="/" className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-white">
-          <span className="w-9 h-9 rounded-md bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+        <Link to="/" className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-[var(--text-main)]">
+          <span className="w-9 h-9 rounded-md bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/30 flex items-center justify-center text-[var(--accent-gold)]">
             <Compass className="w-5 h-5" aria-hidden="true" />
           </span>
           <span>PathFinder</span>
         </Link>
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-[var(--text-muted)]">
           {mode === "login"
             ? "Sign in to continue your roadmap"
             : "Create a profile to generate a roadmap"}
@@ -83,8 +83,8 @@ export default function Login() {
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-slate-900 border border-slate-800 rounded-lg px-6 pt-2 pb-8 sm:px-10 space-y-6">
-          <div className="flex border-b border-slate-800">
+        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg px-6 pt-2 pb-8 sm:px-10 space-y-6">
+          <div className="flex border-b border-[var(--border-color)]">
             <button
               type="button"
               onClick={() => {
@@ -110,9 +110,9 @@ export default function Login() {
           {error && (
             <div
               role="alert"
-              className="px-3 py-2 rounded-md bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs flex items-start gap-2"
+              className="px-3 py-2 rounded-md bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/30 text-[var(--accent-gold)] text-xs flex items-start gap-2"
             >
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-px" aria-hidden="true" />
+              <AlertCircle className="w-4 h-4 text-[var(--accent-gold)] shrink-0 mt-px" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
@@ -122,7 +122,7 @@ export default function Login() {
               <div>
                 <label htmlFor="full-name" className={labelClass}>Full name</label>
                 <div className="relative">
-                  <UserIcon className="w-4 h-4 text-slate-500 absolute left-3 top-3" aria-hidden="true" />
+                  <UserIcon className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-3" aria-hidden="true" />
                   <input
                     id="full-name"
                     type="text"
@@ -140,7 +140,7 @@ export default function Login() {
             <div>
               <label htmlFor="email" className={labelClass}>Email address</label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3" aria-hidden="true" />
+                <Mail className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-3" aria-hidden="true" />
                 <input
                   id="email"
                   type="email"
@@ -158,13 +158,13 @@ export default function Login() {
               <div className="flex items-baseline justify-between mb-1.5">
                 <label htmlFor="password" className={`${labelClass} mb-0`}>Password</label>
                 {mode === "login" && (
-                  <Link to="/forgot-password" className="text-xs text-amber-400 hover:text-amber-300">
+                  <Link to="/forgot-password" className="text-xs text-[var(--accent-gold)] hover:text-[var(--accent-gold)]">
                     Forgot password?
                   </Link>
                 )}
               </div>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" aria-hidden="true" />
+                <Lock className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-3" aria-hidden="true" />
                 <input
                   id="password"
                   type="password"
@@ -183,7 +183,7 @@ export default function Login() {
                 <div>
                   <label htmlFor="target-career" className={labelClass}>Target role</label>
                   <div className="relative">
-                    <Target className="w-4 h-4 text-slate-500 absolute left-3 top-3" aria-hidden="true" />
+                    <Target className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-3" aria-hidden="true" />
                     <select
                       id="target-career"
                       value={targetCareer}
@@ -206,7 +206,7 @@ export default function Login() {
                       id="experience"
                       value={experienceLevel}
                       onChange={(e) => setExperienceLevel(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-md text-sm text-white focus:outline-none focus:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500/40"
+                      className="w-full px-3 py-2 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-md text-sm text-[var(--text-main)] focus:outline-none focus:border-[var(--accent-gold)] focus-visible:ring-1 focus-visible:ring-[var(--accent-gold)]/40"
                     >
                       <option value="Beginner">Beginner</option>
                       <option value="Intermediate">Intermediate</option>
@@ -217,7 +217,7 @@ export default function Login() {
                   <div>
                     <label htmlFor="hours" className={labelClass}>Hours / week</label>
                     <div className="relative">
-                      <Clock className="w-4 h-4 text-slate-500 absolute left-3 top-3" aria-hidden="true" />
+                      <Clock className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-3" aria-hidden="true" />
                       <input
                         id="hours"
                         type="number"
@@ -236,7 +236,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full mt-2 py-2.5 px-4 bg-amber-500 hover:bg-amber-400 disabled:opacity-60 disabled:cursor-not-allowed text-slate-950 font-semibold rounded-md text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+              className="w-full mt-2 py-2.5 px-4 bg-[var(--accent-gold)] hover:bg-[var(--accent-gold)] disabled:opacity-60 disabled:cursor-not-allowed text-[var(--text-main)] font-semibold rounded-md text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-primary)]"
             >
               {isLoading
                 ? "Signing in…"
@@ -247,25 +247,25 @@ export default function Login() {
           </form>
         </div>
 
-        <div className="mt-6 border border-dashed border-slate-700 rounded-lg px-6 py-4 sm:px-8">
+        <div className="mt-6 border border-dashed border-[var(--border-color)] rounded-lg px-6 py-4 sm:px-8">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div>
-              <p className="text-xs text-slate-500">
+              <p className="text-[10px] text-[var(--text-muted)]">
                 Demo access
               </p>
-              <p className="mt-1 font-mono text-xs text-slate-300">
-                {DEMO_CREDENTIALS.email} <span className="text-slate-600">/</span> {DEMO_CREDENTIALS.password}
+              <p className="mt-1 font-mono text-[10px] text-[var(--text-main)]">
+                {DEMO_CREDENTIALS.email} <span className="text-[var(--text-muted)]">/</span> <span className="text-[var(--text-muted)]">········</span>
               </p>
             </div>
             <button
               type="button"
               onClick={fillDemo}
-              className="px-3 py-1.5 text-xs font-medium text-slate-200 border border-slate-700 hover:border-amber-500/60 hover:text-white rounded-md transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-500/40"
+              className="px-3 py-1.5 text-[10px] font-medium text-[var(--text-main)] border border-[var(--border-color)] hover:border-[var(--accent-gold)]/60 hover:text-[var(--text-main)] rounded-md transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-gold)]/40"
             >
               Fill demo credentials
             </button>
           </div>
-          <p className="mt-2 text-[11px] text-slate-500">
+          <p className="mt-2 text-[10px] text-[var(--text-muted)]">
             Shared sample account with partial progress. Data resets when the server restarts.
           </p>
         </div>

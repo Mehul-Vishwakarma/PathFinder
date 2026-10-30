@@ -82,17 +82,17 @@ export default function Tutor() {
   return (
     <div className="space-y-6 max-w-4xl mx-auto h-[calc(100vh-10rem)] flex flex-col animate-fade-in">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight flex items-center gap-2.5">
-          <Bot className="w-7 h-7 text-amber-400" />
+        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-main)] tracking-tight flex items-center gap-2.5">
+          <Bot className="w-7 h-7 text-[var(--accent-gold)]" />
           <span>PathFinder Tutor</span>
         </h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-[var(--text-muted)] mt-1">
           Instant contextual explanations powered by Google Gemini API & learner profile context.
         </p>
       </div>
 
       {/* Messages Scroll Area */}
-      <div className="flex-1 bg-slate-900 border border-slate-800 rounded-2xl p-6 overflow-y-auto space-y-4">
+      <div className="flex-1 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl p-6 overflow-y-auto space-y-4">
         {messages.map((m, idx) => {
           const isUser = m.sender === "user";
           return (
@@ -101,24 +101,24 @@ export default function Tutor() {
               className={`flex gap-3 ${isUser ? "justify-end" : "justify-start"}`}
             >
               {!isUser && (
-                <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
-                  <Bot className="w-4 h-4" />
+                <div className="w-8 h-8 rounded-xl bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/30 flex items-center justify-center text-[var(--accent-gold)] shrink-0">
+                  <Bot className="w-4 h-4" aria-hidden="true" />
                 </div>
               )}
 
               <div
-                className={`max-w-2xl p-4 rounded-2xl text-xs sm:text-sm leading-relaxed ${
+                className={`max-w-2xl p-4 rounded-2xl text-[10px] sm:text-sm leading-relaxed ${
                   isUser
-                    ? "bg-amber-500 text-slate-950 font-medium rounded-tr-none"
-                    : "bg-slate-950 border border-slate-800 text-slate-200 rounded-tl-none whitespace-pre-wrap"
+                    ? "bg-[var(--accent-gold)] text-[var(--text-main)] font-medium rounded-tr-none"
+                    : "bg-[var(--bg-primary)] border border-[var(--border-color)] text-[var(--text-main)] rounded-tl-none whitespace-pre-wrap"
                 }`}
               >
                 {m.text}
               </div>
 
               {isUser && (
-                <div className="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 shrink-0">
-                  <UserIcon className="w-4 h-4" />
+                <div className="w-8 h-8 rounded-xl bg-[var(--bg-card-hover)] border border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)] shrink-0">
+                  <UserIcon className="w-4 h-4" aria-hidden="true" />
                 </div>
               )}
             </div>
@@ -127,11 +127,11 @@ export default function Tutor() {
 
         {loading && (
           <div className="flex gap-3 justify-start">
-            <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
-              <Bot className="w-4 h-4 animate-spin" />
+            <div className="w-8 h-8 rounded-xl bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/30 flex items-center justify-center text-[var(--accent-gold)] shrink-0">
+              <Bot className="w-4 h-4 animate-spin" aria-hidden="true" />
             </div>
-            <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl text-xs text-slate-400 flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+            <div className="bg-[var(--bg-primary)] border border-[var(--border-color)] p-4 rounded-2xl text-[10px] text-[var(--text-muted)] flex items-center gap-2">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--accent-gold)] animate-pulse" />
               <span>Analyzing profile and generating Gemini explanation...</span>
             </div>
           </div>
@@ -145,14 +145,15 @@ export default function Tutor() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask a question about your learning path (e.g. How does chunking affect RAG accuracy?)..."
-          className="w-full pl-4 pr-12 py-3 bg-slate-900 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+          className="w-full pl-4 pr-12 py-3 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-gold)]"
         />
         <button
           type="submit"
           disabled={loading || !input.trim()}
-          className="absolute right-2 top-2 p-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 rounded-lg transition-colors"
+          className="absolute right-2 top-2 p-3 bg-[var(--accent-gold)] hover:bg-[var(--accent-gold)] disabled:opacity-50 text-[var(--text-main)] rounded-lg transition-colors"
+          aria-label="Send message"
         >
-          <Send className="w-4 h-4" />
+          <Send className="w-4 h-4" aria-hidden="true" />
         </button>
       </form>
     </div>

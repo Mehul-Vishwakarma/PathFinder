@@ -12,7 +12,7 @@ export function SummaryCards({ dashboard }: SummaryCardsProps) {
       value: `${dashboard.overall_progress}%`,
       subtitle: `${dashboard.completed_resources} of ${dashboard.total_resources} resources finished`,
       icon: TrendingUp,
-      color: "text-amber-400 bg-amber-500/10 border-amber-500/20",
+      color: "text-[var(--accent-gold)] bg-[var(--accent-gold)]/10 border-[var(--accent-gold)]/20",
     },
     {
       title: "Completed Resources",
@@ -44,17 +44,17 @@ export function SummaryCards({ dashboard }: SummaryCardsProps) {
         return (
           <div
             key={i}
-            className="p-5 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col justify-between gap-3 hover:border-slate-700 transition-colors"
+            className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] flex flex-col justify-between gap-3 hover:border-[var(--border-strong)] transition-colors"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-400">{c.title}</span>
+              <span className="text-[10px] font-medium text-[var(--text-muted)]">{c.title}</span>
               <div className={`p-2 rounded-xl border ${c.color}`}>
                 <Icon className="w-4 h-4" />
               </div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-white tabular-nums">{c.value}</div>
-              <div className="text-xs text-slate-400 mt-1">{c.subtitle}</div>
+              <div className="text-2xl font-bold text-[var(--text-main)] tabular-nums">{c.value}</div>
+              <div className="text-xs text-[var(--text-muted)] mt-1">{c.subtitle}</div>
             </div>
           </div>
         );

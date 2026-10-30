@@ -22,32 +22,32 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 text-slate-100 font-sans">
+    <div className="min-h-screen bg-[var(--bg-primary)] flex flex-col justify-center py-12 sm:px-6 lg:px-8 text-[var(--text-main)] font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-3">
-        <Link to="/" className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-white">
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-            <Compass className="w-6 h-6" />
+        <Link to="/" className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-[var(--text-main)]">
+          <div className="w-10 h-10 rounded-xl bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/30 flex items-center justify-center text-[var(--accent-gold)]">
+            <Compass className="w-6 h-6" aria-hidden="true" />
           </div>
-          <span className="bg-gradient-to-r from-white via-slate-100 to-amber-200 bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-[var(--text-main)] via-slate-100 to-[var(--accent-gold)] bg-clip-text text-transparent">
             PathFinder
           </span>
         </Link>
-        <h2 className="text-xl font-bold text-white">Reset Password</h2>
+        <h2 className="text-xl font-bold text-[var(--text-main)]">Reset Password</h2>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-slate-900 border border-slate-800 py-8 px-6 shadow-2xl rounded-2xl sm:px-10 space-y-6">
+        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] py-8 px-6 shadow-2xl rounded-2xl sm:px-10 space-y-6">
           {submitted ? (
             <div className="text-center space-y-4">
               <div className="w-12 h-12 bg-emerald-500/10 text-emerald-400 rounded-xl flex items-center justify-center mx-auto border border-emerald-500/20">
-                <CheckCircle className="w-6 h-6" />
+                <CheckCircle className="w-6 h-6" aria-hidden="true" />
               </div>
-              <p className="text-sm text-slate-300">
-                If an account matching <strong className="text-white">{email}</strong> exists, a password reset link has been issued.
+              <p className="text-sm text-[var(--text-main)]">
+                If an account matching <strong className="text-[var(--text-main)]">{email}</strong> exists, a password reset link has been issued.
               </p>
               <Link
                 to="/login"
-                className="inline-flex items-center gap-2 text-xs font-semibold text-amber-400 hover:text-amber-300"
+                className="inline-flex items-center gap-2 text-[10px] font-semibold text-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
               >
                 Back to Sign In
               </Link>
@@ -55,16 +55,16 @@ export default function ForgotPassword() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Email address</label>
+                <label className="block text-[10px] font-medium text-[var(--text-muted)] mb-1">Email address</label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                  <Mail className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-3" />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="alex@example.com"
-                    className="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500"
+                    className="w-full pl-9 pr-3 py-2 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-xl text-sm text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-gold)]"
                   />
                 </div>
               </div>
@@ -72,14 +72,14 @@ export default function ForgotPassword() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-sm transition-colors shadow-lg shadow-amber-500/10 flex items-center justify-center gap-2"
+                className="w-full py-2.5 px-4 bg-[var(--accent-gold)] hover:bg-[var(--accent-gold)] text-[var(--text-main)] font-bold rounded-xl text-sm transition-colors shadow-lg shadow-[var(--accent-gold)]/10 flex items-center justify-center gap-2"
               >
                 <span>{loading ? "Issuing Link..." : "Request Reset Link"}</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
 
               <div className="text-center">
-                <Link to="/login" className="text-xs text-slate-400 hover:text-slate-200">
+                <Link to="/login" className="text-[10px] text-[var(--text-muted)] hover:text-[var(--text-main)]">
                   Cancel and return to sign in
                 </Link>
               </div>
