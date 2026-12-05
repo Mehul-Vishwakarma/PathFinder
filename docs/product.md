@@ -1,4 +1,4 @@
-# PathFinder — Product
+# PathFinder - Product
 
 > Single source of truth for what PathFinder is and how the product loop works.
 > Design background: `Phase_2A_Learner_Profile.md` and `PATHFINDER_PROJECT_OVERVIEW.md` were folded into this file and `architecture.md` (originals removed 2026-10-05; full history in git).
@@ -49,7 +49,7 @@ PathFinder does not simply recommend learning resources. It models what the lear
 
 ## Prerequisite-aware learning
 
-Skills sit in a directed graph (65 edges over 77 skills, typed `hard`/`soft`). A skill is `ready` only when its prerequisites meet required mastery — otherwise `blocked` with the unresolved prerequisites listed.
+Skills sit in a directed graph (65 edges over 77 skills, typed `hard`/`soft`). A skill is `ready` only when its prerequisites meet required mastery - otherwise `blocked` with the unresolved prerequisites listed.
 
 ```text
 Python → ML Fundamentals → LLM Fundamentals → Embeddings
@@ -74,7 +74,7 @@ RAG
 ## Assessment + mastery
 
 - 20 questions across 6 skills (`python`, `embeddings`, `llm_fundamentals`, `prompt_engineering`, `vector_databases`, `rag_fundamentals`) in `backend/data/assessments.json`
-- `POST /api/assessment/start` (`learner_id`, `skill_id`, `num_questions` 1–10, `required_mastery`) — correct answers never leak before submit
+- `POST /api/assessment/start` (`learner_id`, `skill_id`, `num_questions` 1–10, `required_mastery`) - correct answers never leak before submit
 - Server-controlled required mastery; answers-only submit; duplicate/replay POSTs are idempotent
 - Canonical blend (from `assessment_service.py`): `new_mastery = round(0.3 × previous + 0.7 × assessment_percentage, 2)`
 - Every scoring event appends `MasteryHistory(source=quiz)`, visible per-skill and on the global timeline

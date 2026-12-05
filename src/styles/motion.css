@@ -26,3 +26,43 @@
 .animate-pulse-glow {
   animation: pulseGlow 2s ease-in-out infinite;
 }
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.motion-card {
+  transition:
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s ease,
+    box-shadow 0.25s ease;
+}
+
+.motion-card:hover {
+  transform: translateY(-3px);
+  border-color: rgb(245 158 11 / 0.28);
+  box-shadow: 0 12px 30px rgb(2 6 23 / 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-pulse-glow,
+  .animate-page-enter {
+    animation: none;
+  }
+
+  .motion-card {
+    transition: none;
+  }
+}

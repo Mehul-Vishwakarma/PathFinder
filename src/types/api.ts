@@ -1,5 +1,5 @@
 /**
-  * SkillForge API types.
+  * PathFinder API types.
   */
 
 export interface LearnerSkill {
@@ -28,7 +28,7 @@ export interface ProfileResponse {
 }
 
 export type Importance = "critical" | "high" | "medium" | "low";
-export type Readiness = "ready" | "blocked" | string;
+export type Readiness = "ready" | "blocked";
 
 export interface SkillGap {
   skill_id: string;
@@ -156,7 +156,7 @@ export interface SkillMastery {
   current_mastery: number;
   target_mastery: number;
   gap: number;
-  status: string;
+  status: Readiness;
 }
 
 export interface MilestoneRecord {
@@ -305,7 +305,7 @@ export interface AssessmentResult {
   required_mastery: number;
   gap_before: number;
   gap_after: number;
-  status: string;
+  status: "ready" | "needs_work";
   feedback: QuestionFeedback[];
   adaptation?: AdaptationResult | null;
 }
@@ -314,7 +314,7 @@ export interface AssessmentDetail {
   assessment_id: number;
   learner_id: number;
   skill_id: string;
-  status: string;
+  status: "started" | "submitted";
   num_questions: number;
   questions: QuestionPublic[];
   percentage?: number | null;
@@ -420,4 +420,19 @@ export interface GenericMessageResponse {
 export interface DemoStateResponse {
   learner_id: number;
   is_demo: boolean;
+}
+
+export interface ContactRequest {
+  name: string;
+  email: string;
+  company?: string;
+  role?: string;
+  message: string;
+  /** Honeypot field - must stay empty for real submissions. */
+  website?: string;
+}
+
+export interface ContactResponse {
+  message: string;
+  delivered?: boolean;
 }

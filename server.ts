@@ -1,83 +1,64 @@
-import express, { Request, Response } from "express";
-import cors from "cors";
 import path from "path";
 import fs from "fs";
-import { createServer as createViteServer } from "vite";
+import express from "express";
 
-import { authRouter } from "./server/routes/auth";
-import { demoRouter } from "./server/routes/demo";
-import { profileRouter } from "./server/routes/profile";
-import { pathRouter } from "./server/routes/path";
-import { progressRouter } from "./server/routes/progress";
-import { assessmentRouter } from "./server/routes/assessment";
-import { adaptationRouter } from "./server/routes/adaptation";
-import { aiRouter } from "./server/routes/ai";
+import { createApiApp } from "./server/app";
+import { assertRuntimeConfig } from "./server/config";
 
+// This file is the production entry point, so it always runs in production
+// mode. Configuration reads are lazy, so setting it here is safe.
+process.env.NODE_ENV = "production";
+
+/**
+ * Production server.
+ *
+ * Serves the built SPA from `dist/` and the API from the same origin on a
+ * single port. Development runs through `npm run dev` (Vite + the same
+ * Express API mounted as middleware), so this file has exactly one job.
+ */
 async function startServer() {
-  const app = express();
+  assertRuntimeConfig();
+
+  const app = createApiApp();
   const PORT = Number(process.env.PORT) || 3000;
-  const HOST = "0.0.0.0";
+  const HOST = "127.0.0.1";
 
-  app.use(cors());
-  app.use(express.json());
+  const distDir = path.join(process.cwd(), "dist");
+  const indexHtml = path.join(distDir, "index.html");
 
-  // Health endpoint
-  app.get("/health", (_req: Request, res: Response) => {
-    res.json({ status: "healthy" });
-  });
-
-  // API Routes
-  app.use("/api/auth", authRouter);
-  app.use("/api/demo", demoRouter);
-  app.use("/api/profile", profileRouter);
-  app.use("/api/path", pathRouter);
-  app.use("/api/progress", progressRouter);
-  app.use("/api/assessment", assessmentRouter);
-  app.use("/api/adaptation", adaptationRouter);
-  app.use("/api/ai", aiRouter);
-
-  // Serve Frontend
-  const isProd = process.env.NODE_ENV === "production";
-
-  if (!isProd) {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: "custom",
-    });
-    app.use(vite.middlewares);
-
-    app.use("*", async (req: Request, res: Response, next) => {
-      const url = req.originalUrl;
-      if (url.startsWith("/api") || url === "/health") {
-        return next();
-      }
-      try {
-        const indexPath = path.resolve(process.cwd(), "index.html");
-        if (!fs.existsSync(indexPath)) {
-          return res.status(404).send("index.html not found");
-        }
-        let template = fs.readFileSync(indexPath, "utf-8");
-        template = await vite.transformIndexHtml(url, template);
-        res.status(200).set({ "Content-Type": "text/html" }).send(template);
-      } catch (e: any) {
-        vite.ssrFixStacktrace(e);
-        next(e);
-      }
-    });
-  } else {
-    const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
-    app.get("*", (_req: Request, res: Response) => {
-      res.sendFile(path.join(distPath, "index.html"));
-    });
+  if (!fs.existsSync(indexHtml)) {
+    console.error(
+      `Missing build output at ${indexHtml}. Run "npm run build" before "npm start".`
+    );
+    process.exit(1);
   }
 
+  // Hashed asset filenames are safe to cache aggressively; index.html is not.
+  app.use(
+    express.static(distDir, {
+      index: false,
+      setHeaders(res, filePath) {
+        if (filePath.endsWith("index.html")) {
+          res.setHeader("Cache-Control", "no-cache");
+        } else if (/\.[0-9a-f]{8,}\.(js|css|woff2?|png|jpe?g|svg|webp)$/i.test(filePath)) {
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        }
+      },
+    })
+  );
+
+  // SPA fallback - client-side routes resolve to index.html.
+  app.get("*", (_req, res) => {
+    res.setHeader("Cache-Control", "no-cache");
+    res.sendFile(indexHtml);
+  });
+
   app.listen(PORT, HOST, () => {
-    console.log(`SkillForge AI application running on http://${HOST}:${PORT}`);
+    console.log(`PathFinder application running on http://${HOST}:${PORT}`);
   });
 }
 
 startServer().catch((err) => {
-  console.error("Failed to start SkillForge AI server:", err);
+  console.error("Failed to start PathFinder server:", err);
   process.exit(1);
 });

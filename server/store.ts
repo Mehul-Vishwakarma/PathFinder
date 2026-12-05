@@ -3,7 +3,7 @@ import path from "path";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 
-const JWT_SECRET = process.env.AUTH_SECRET_KEY || "pathfinder-jwt-secret-key-2026-studio";
+import { getAuthSecret, getTokenExpiryMinutes } from "./config";
 
 // Data interfaces
 export interface Career {
@@ -179,12 +179,13 @@ class Store {
   }
 
   generateToken(user: User): string {
-    return jwt.sign({ sub: user.id, email: user.email }, JWT_SECRET, { expiresIn: "7d" });
+    const expiresIn = getTokenExpiryMinutes() * 60;
+    return jwt.sign({ sub: user.id, email: user.email }, getAuthSecret(), { expiresIn });
   }
 
   verifyToken(token: string): { sub: number; email: string } | null {
     try {
-      return (jwt.verify(token, JWT_SECRET) as unknown) as { sub: number; email: string };
+      return (jwt.verify(token, getAuthSecret()) as unknown) as { sub: number; email: string };
     } catch {
       return null;
     }

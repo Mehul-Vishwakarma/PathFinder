@@ -1,3 +1,4 @@
+import React from "react";
 import { TrendingUp, BookOpen, CheckCircle, Clock } from "lucide-react";
 import type { Dashboard } from "../../types/api";
 
@@ -5,7 +6,7 @@ interface SummaryCardsProps {
   dashboard: Dashboard;
 }
 
-export function SummaryCards({ dashboard }: SummaryCardsProps) {
+export const SummaryCards = React.memo(function SummaryCards({ dashboard }: SummaryCardsProps) {
   const cards = [
     {
       title: "Overall Progress",
@@ -61,4 +62,4 @@ export function SummaryCards({ dashboard }: SummaryCardsProps) {
       })}
     </div>
   );
-}
+});

@@ -1,6 +1,12 @@
 import { Router, Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import { store, User } from "../store";
+import { sendPasswordResetEmail } from "../mailer";
+import {
+  getFrontendBaseUrl,
+  getPasswordResetTokenMinutes,
+  isProduction,
+} from "../config";
 
 export const authRouter = Router();
 
@@ -84,20 +90,46 @@ authRouter.get("/me", (req: Request, res: Response) => {
   });
 });
 
-authRouter.post("/forgot-password", (req: Request, res: Response) => {
+authRouter.post("/forgot-password", async (req: Request, res: Response) => {
   const { email } = req.body;
-  if (email) {
-    const rawToken = `reset_${Math.random().toString(36).substring(2)}_${Date.now()}`;
-    store.resetTokens.set(rawToken, {
-      token: rawToken,
-      email: email.toLowerCase(),
-      expires_at: Date.now() + 3600000,
-    });
+
+  // Uniform anti-enumeration contract: the response is identical whether or
+  // not an account exists for the address.
+  const response: Record<string, unknown> = {
+    message: "If an account matching this email exists, a password reset link has been issued.",
+  };
+
+  if (!email || !store.userByEmail.has(email.toLowerCase())) {
+    res.json(response);
+    return;
   }
 
-  res.json({
-    message: "If an account matching this email exists, a password reset link has been issued.",
+  const rawToken = `reset_${Math.random().toString(36).substring(2)}_${Date.now()}`;
+  const expiresAt = Date.now() + getPasswordResetTokenMinutes() * 60_000;
+
+  store.resetTokens.set(rawToken, {
+    token: rawToken,
+    email: email.toLowerCase(),
+    expires_at: expiresAt,
   });
+
+  const frontendBaseUrl = getFrontendBaseUrl();
+  const resetUrl = frontendBaseUrl
+    ? `${frontendBaseUrl}/reset-password?token=${encodeURIComponent(rawToken)}`
+    : `/reset-password?token=${encodeURIComponent(rawToken)}`;
+
+  try {
+    const delivered = await sendPasswordResetEmail(email.toLowerCase(), resetUrl);
+    if (!delivered && !isProduction()) {
+      // Development only: SMTP is not configured, so surface the link so the
+      // flow is testable locally. Never logged, and never exposed in prod.
+      response.reset_url = resetUrl;
+    }
+  } catch (err) {
+    console.error("[auth] Failed to send password reset email:", err);
+  }
+
+  res.json(response);
 });
 
 authRouter.get("/reset-password", (req: Request, res: Response) => {

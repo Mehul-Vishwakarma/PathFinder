@@ -42,14 +42,14 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-amber-500/30">
       {/* Top Bar Contract */}
-      <header className="h-16 border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50 px-6 flex items-center justify-between gap-8">
+      <header className="h-16 border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50 px-4 sm:px-6 flex items-center justify-between gap-4 sm:gap-8">
         {/* Zone 1: Brand Wordmark */}
         <Link to="/" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-white shrink-0">
           <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
             <Compass className="w-5 h-5" />
           </div>
           <span className="bg-gradient-to-r from-white via-slate-100 to-amber-200 bg-clip-text text-transparent">
-            SkillForge AI
+            PathFinder
           </span>
         </Link>
 
@@ -58,6 +58,9 @@ export default function Landing() {
           <a href="#how-it-works" className="hover:text-slate-100 transition-colors whitespace-nowrap shrink-0">How It Works</a>
           <a href="#tracks" className="hover:text-slate-100 transition-colors whitespace-nowrap shrink-0">Career Tracks</a>
           <a href="#features" className="hover:text-slate-100 transition-colors whitespace-nowrap shrink-0">Platform Features</a>
+          <Link to="/hire" className="hover:text-amber-300 text-amber-400 transition-colors whitespace-nowrap shrink-0">
+            Hire Me
+          </Link>
         </nav>
 
         {/* Zone 3: Primary Action */}
@@ -65,7 +68,7 @@ export default function Landing() {
           <button
             onClick={handleDemoClick}
             disabled={isDemoLoading}
-            className="px-3.5 py-1.5 text-xs font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors border border-slate-700 whitespace-nowrap shrink-0"
+            className="hidden sm:inline-flex px-3.5 py-1.5 text-xs font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors border border-slate-700 whitespace-nowrap shrink-0"
           >
             {isDemoLoading ? "Launching..." : "Try Demo"}
           </button>
@@ -79,8 +82,8 @@ export default function Landing() {
       </header>
 
       {/* Hero Section */}
-      <section className="relative py-20 px-6 max-w-6xl mx-auto text-center space-y-8">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs font-semibold text-amber-400">
+      <section className="relative py-20 px-6 max-w-6xl mx-auto text-center space-y-8 animate-page-enter">
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs font-semibold text-amber-400 animate-pulse-glow">
           <Sparkles className="w-3.5 h-3.5" />
           <span>Prerequisite-Aware Adaptive Recommender Engine</span>
         </div>
@@ -90,7 +93,7 @@ export default function Landing() {
         </h1>
 
         <p className="text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed">
-          SkillForge AI calculates your real skill gaps against industry career standards, structures a prerequisite-aware roadmap, and adapts your learning path in real time as your mastery grows.
+          PathFinder calculates your real skill gaps against industry career standards, structures a prerequisite-aware roadmap, and adapts your learning path in real time as your mastery grows.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
@@ -114,7 +117,7 @@ export default function Landing() {
 
         {/* Feature Highlights Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-12 text-left">
-          <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-3">
+          <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-3 motion-card">
             <div className="p-3 w-fit rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
               <Brain className="w-6 h-6" />
             </div>
@@ -124,7 +127,7 @@ export default function Landing() {
             </p>
           </div>
 
-          <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-3">
+          <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-3 motion-card">
             <div className="p-3 w-fit rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
               <Layers className="w-6 h-6" />
             </div>
@@ -134,7 +137,7 @@ export default function Landing() {
             </p>
           </div>
 
-          <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-3">
+          <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-3 motion-card">
             <div className="p-3 w-fit rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
               <Bot className="w-6 h-6" />
             </div>
@@ -150,7 +153,7 @@ export default function Landing() {
       <section id="how-it-works" className="py-16 px-6 bg-slate-900/40 border-y border-slate-800">
         <div className="max-w-6xl mx-auto space-y-12">
           <div className="text-center space-y-3">
-            <h2 className="text-3xl font-bold text-white">How SkillForge AI Works</h2>
+            <h2 className="text-3xl font-bold text-white">How PathFinder Works</h2>
             <p className="text-slate-400 text-sm max-w-xl mx-auto">
               From goal setting to career readiness in four continuous, adaptive steps.
             </p>
@@ -209,11 +212,16 @@ export default function Landing() {
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <Compass className="w-4 h-4 text-amber-500" />
-            <span className="font-semibold text-slate-300">SkillForge AI</span>
+            <span className="font-semibold text-slate-300">PathFinder</span>
             <span>·</span>
             <span>Adaptive Learning Recommender</span>
           </div>
-          <div>© 2026 SkillForge AI. Built for production excellence.</div>
+          <div className="flex items-center gap-4">
+            <Link to="/hire" className="text-slate-400 hover:text-amber-300 transition-colors">
+              Hire Me
+            </Link>
+            <span>© 2026 PathFinder. Built for production excellence.</span>
+          </div>
         </div>
       </footer>
     </div>

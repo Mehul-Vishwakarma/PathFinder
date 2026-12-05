@@ -13,7 +13,7 @@ export function DemoBanner() {
       <div className="flex items-center gap-2">
         <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
         <span>
-          <strong className="text-amber-400 font-semibold">Demo Sandbox Session:</strong> You are exploring SkillForge AI in an isolated demo environment with pre-seeded progress.
+          <strong className="text-amber-400 font-semibold">Demo Sandbox Session:</strong> You are exploring PathFinder in an isolated demo environment with pre-seeded progress.
         </span>
       </div>
 

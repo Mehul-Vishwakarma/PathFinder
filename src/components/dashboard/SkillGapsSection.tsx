@@ -1,3 +1,4 @@
+import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Lock, CheckCircle2 } from "lucide-react";
 import type { SkillMastery } from "../../types/api";
@@ -6,7 +7,7 @@ interface SkillGapsSectionProps {
   skills: SkillMastery[];
 }
 
-export function SkillGapsSection({ skills }: SkillGapsSectionProps) {
+export const SkillGapsSection = React.memo(function SkillGapsSection({ skills }: SkillGapsSectionProps) {
   const topSkills = skills.slice(0, 6);
 
   return (
@@ -71,4 +72,4 @@ export function SkillGapsSection({ skills }: SkillGapsSectionProps) {
       </div>
     </div>
   );
-}
+});

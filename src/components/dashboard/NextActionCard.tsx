@@ -1,3 +1,4 @@
+import React from "react";
 import { ArrowRight, Zap } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -5,7 +6,7 @@ interface NextActionCardProps {
   nextAction: string;
 }
 
-export function NextActionCard({ nextAction }: NextActionCardProps) {
+export const NextActionCard = React.memo(function NextActionCard({ nextAction }: NextActionCardProps) {
   return (
     <div className="p-6 rounded-2xl bg-gradient-to-r from-amber-500/10 via-slate-900 to-slate-900 border border-amber-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
       <div className="space-y-1">
@@ -27,4 +28,4 @@ export function NextActionCard({ nextAction }: NextActionCardProps) {
       </div>
     </div>
   );
-}
+});

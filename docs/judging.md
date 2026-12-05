@@ -1,4 +1,4 @@
-# PathFinder — Judging & Evaluation Guide
+# PathFinder - Judging & Evaluation Guide
 
 > Single source of truth for evaluators: what to look at, what to ask, and honest scope. Folded in from `Projectdocs(PR)/JUDGES_QA.md` and the `FUTURE_ROADMAP.md` milestone history (originals removed 2026-10-05; full history in git).
 
@@ -29,7 +29,7 @@ Registration/login with generic `401` (no user-enumeration oracle) · bcrypt has
 
 ## Testing evidence
 
-Backend pytest: 116 passing — auth · authorization/IDOR · password reset (15) · prerequisites (ordering, readiness, cycles) · assessment integrity · database integrity (FK, persistence, isolation) · adaptation (strong + weak directions) · integration/regression. Frontend: strict typecheck + production build green.
+Backend pytest: 116 passing - auth · authorization/IDOR · password reset (15) · prerequisites (ordering, readiness, cycles) · assessment integrity · database integrity (FK, persistence, isolation) · adaptation (strong + weak directions) · integration/regression. Frontend: strict typecheck + production build green.
 
 ## Milestone history (condensed)
 
@@ -49,13 +49,13 @@ RAG-based contextual knowledge → larger resource discovery → more career tem
 
 ## Judges Q&A (condensed from full prep notes)
 
-**What is it?** Adaptive learning system: custom paths from individual skills, goals, time, and demonstrated mastery — recalculated as the learner progresses.
+**What is it?** Adaptive learning system: custom paths from individual skills, goals, time, and demonstrated mastery - recalculated as the learner progresses.
 
 **What problem?** Generic roadmaps ignore existing skills, prerequisite order, and assessment performance. PathFinder closes that loop.
 
 **Different from ChatGPT roadmaps?** Not an LLM wrapper: deterministic engines decide gaps/order/mastery; the LLM only understands and explains. Reliable, predictable, explainable.
 
-**Just rule-based?** For V1, intentionally — explicit scoring keeps adaptation deterministic and explainable; ML can come later.
+**Just rule-based?** For V1, intentionally - explicit scoring keeps adaptation deterministic and explainable; ML can come later.
 
 **Weaknesses?** Curated V1 data (77/5/8/20) · explicit scoring, not ML · JWT auth without OAuth/reset · prototype analytics. Architecture is designed to scale past each.
 

@@ -1,84 +1,88 @@
-# PathFinder — Deployment
+# PathFinder - Deployment
 
 > Single source of truth for environments, config, and deploy steps.
 
 ## Topology
 
 ```text
-Frontend → Vercel (static dist/, SPA rewrites — frontend/vercel.json)
-Backend  → Render  (render.yaml blueprint, healthCheckPath: /health)
-Database → Neon PostgreSQL (DATABASE_URL; SQLite is local-only — Render FS is ephemeral)
-AI       → Gemini
+PathFinder → Render (Node service, render.yaml blueprint)
+              Express serves the API and the built SPA (dist/) on one port
+AI          → Gemini
 ```
+
+The frontend and API share an origin, so no CORS configuration and no separate frontend deploy are needed. `CORS_ORIGINS` only matters if you split them onto different hosts.
 
 ## Environment variables
 
-Names only — never commit values (`backend/.env.example`, `frontend/.env.example`).
+Every variable is read by `server/config.ts`; `.env.example` mirrors it exactly. Never commit values.
 
 | Variable | Required? | Purpose |
 |----------|-----------|---------|
-| `DATABASE_URL` | Prod only | Neon PostgreSQL string; unset → local SQLite (`backend/pathfinder.db`) |
-| `GEMINI_API_KEY` | AI features only | Extraction, tutor, explanations (deterministic engines work without it) |
-| `AUTH_SECRET_KEY` | Outside local dev (fail-closed) | HS256 secret; `APP_ENV=development` allows an ephemeral local secret |
-| `APP_ENV` | No | `development` locally only; never in shared/prod |
-| `AUTH_TOKEN_EXPIRY_MINUTES` | No | Default `1440` (24h) |
-| `CORS_ORIGINS` | Prod only | Deployed frontend URL; localhost origins always allowed, never `["*"]` |
-| `VITE_API_BASE_URL` | No | Backend URL (default `http://127.0.0.1:8000`) |
+| `PORT` | No | Server port (default `3000`) |
+| `AUTH_SECRET_KEY` | **Prod, fail-closed** | HS256 signing secret for access tokens. Startup aborts in production without it. Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `AUTH_TOKEN_EXPIRY_MINUTES` | No | Access token lifetime (default `10080` = 7 days) |
+| `PASSWORD_RESET_TOKEN_MINUTES` | No | Reset link lifetime (default `60`) |
+| `GEMINI_API_KEY` | AI features only | Tutor + explanations. Without it AI returns a graceful fallback; everything else works. |
+| `VITE_API_BASE_URL` | No | API base URL. Leave empty for the same-origin default. |
 | `VITE_GOOGLE_SITE_VERIFICATION` | No | Search Console HTML-tag token (ownership only, not a secret) |
 | `VITE_BING_SITE_VERIFICATION` | No | Bing Webmaster HTML-tag token |
-| `FRONTEND_BASE_URL` | Prod only | Origin used to build password-reset links |
-| `PASSWORD_RESET_SMTP_*` | Reset email | Leave host blank → links are logged instead of emailed |
+| `CORS_ORIGINS` | Split deploys only | Comma-separated allowed origins. Empty = same-origin only. |
+| `FRONTEND_BASE_URL` | No | Public frontend origin used to build password reset links |
+| `PASSWORD_RESET_SMTP_HOST` | Reset email | SMTP host. Unset → reset links are not emailed and no token is ever logged. |
+| `PASSWORD_RESET_SMTP_PORT` | No | SMTP port (default `587`; `465` implies TLS) |
+| `PASSWORD_RESET_SMTP_USER` | No | SMTP username |
+| `PASSWORD_RESET_SMTP_PASSWORD` | No | SMTP password |
+| `PASSWORD_RESET_SMTP_FROM` | No | Sender address (defaults to the SMTP user) |
+| `CONTACT_TO_EMAIL` | Contact form | Inbox for `/hire` enquiries. Falls back to `PASSWORD_RESET_SMTP_FROM`. |
 
-Generate a secret with `python -c "import secrets; print(secrets.token_hex(32))"`. Never commit `.env` — verify with `git ls-files | findstr .env` (only `*.example` files should be tracked).
-
-## Search engine setup
-
-SEO assets ship in the frontend build: `public/robots.txt` and `public/sitemap.xml` (public routes only — learner screens are `Disallow`ed), canonical/Open Graph/Twitter/JSON-LD tags in `index.html`, and per-route metadata via `RouteMeta`.
-
-After each deploy:
-
-1. **Register the property** — Google: <https://search.google.com/search-console> → add property → *URL prefix* → `https://path-finder-zeta-blond.vercel.app/`. Bing: <https://www.bing.com/webmasters>.
-2. **Verify.** Preferred method is the **DNS TXT record** — it works even if a crawler does not execute JavaScript, which matters for a rendered SPA. Use the HTML meta tag only if you cannot edit DNS: paste the generated token into `frontend/.env` (`VITE_GOOGLE_SITE_VERIFICATION` / `VITE_BING_SITE_VERIFICATION`) and rebuild. `applySiteVerification()` then emits the `<meta>` tag; with the vars blank it emits nothing.
-3. **Submit the sitemap** — `https://path-finder-zeta-blond.vercel.app/sitemap.xml`. Both consoles discover it from `robots.txt` too, but submitting it explicitly starts indexing sooner.
-4. **Confirm SPA deep links** — `vercel.json` rewrites unknown paths to `index.html`, so `/login` and `/demo` resolve instead of 404ing. Request one after deploy; a 404 here means the rewrite is missing and crawlers will drop those URLs.
+Never commit `.env` - verify with `git ls-files | findstr .env` (only `*.example` should be tracked).
 
 ## Local development
 
-Prerequisites: Python 3.11+, Node.js (npm).
+Prerequisites: Node.js 18+ (npm 9+).
 
 ```bash
-cd backend
-python -m venv venv
-venv\Scripts\activate        # macOS/Linux: source venv/bin/activate
-pip install -r requirements.txt
-copy .env.example .env       # macOS/Linux: cp — then set values
-uvicorn app.main:app --reload   # http://127.0.0.1:8000 (docs at /docs)
-```
-
-```bash
-cd frontend
 npm install
-copy .env.example .env       # VITE_API_BASE_URL=http://127.0.0.1:8000
-npm run dev                  # http://localhost:5173
+copy .env.example .env       # macOS/Linux: cp .env.example .env
+npm run dev                  # http://localhost:3000
 ```
 
-## Production deploy (manual steps)
+`npm run dev` starts Vite and mounts the Express API as middleware, so the SPA and the API share port 3000. `GET /health` should return `{"status":"healthy"}`.
 
-Render secrets (`DATABASE_URL`, `GEMINI_API_KEY`, `CORS_ORIGINS`, `AUTH_SECRET_KEY`) are dashboard-only (`sync: false`).
+## Production build
 
-1. Create Neon project → connection string.
-2. Render dashboard → New → Blueprint → select repo → set the four secrets → Apply.
-3. Deploy Vercel with `root: frontend`; set `VITE_API_BASE_URL` to the Render URL.
-4. Smoke test on the live stack: `/health` → profile → path → assessment → adaptation → tutor.
+```bash
+npm run build                # typecheck + vite build -> dist/
+npm start                    # Express serves API + dist/ on PORT (default 3000)
+```
 
-> Current status: config is in place; live-environment smoke test is still pending (no production credentials in this environment). No live demo URL is claimed until step 4 passes.
+`npm start` requires `dist/` to exist - it exits with a clear error if the build is missing. In production mode `AUTH_SECRET_KEY` is mandatory and startup fails fast if it is missing.
+
+## Deploy to Render
+
+`render.yaml` is a Node blueprint: it runs `npm ci && npm run build` and starts with `npm start`, with `healthCheckPath: /health`.
+
+1. Render dashboard → New → Blueprint → select the repo.
+2. Set the secrets the blueprint marks `sync: false`: at minimum `AUTH_SECRET_KEY`; add `GEMINI_API_KEY` for AI features.
+3. Apply, then smoke test `/health`.
+
+If you split the frontend onto a different host, also set `CORS_ORIGINS` to that origin and `VITE_API_BASE_URL` to the API URL before building.
+
+## Search engine setup
+
+SEO metadata ships in the build: canonical/Open Graph/Twitter/JSON-LD tags in `index.html`, and per-route metadata via `RouteMeta`.
+
+1. **Register the property** - Google: <https://search.google.com/search-console> → add property → *URL prefix*.
+2. **Verify.** The HTML meta tag only works if a crawler executes JavaScript, so a DNS TXT record is preferred. Use the meta tag only if you cannot edit DNS: paste the token into `.env` (`VITE_GOOGLE_SITE_VERIFICATION` / `VITE_BING_SITE_VERIFICATION`) and rebuild. `applySiteVerification()` then emits the `<meta>` tag; with the vars blank it emits nothing.
+3. **Submit the sitemap** - the sitemap and robots files are static assets under `public/`. Both consoles discover them from `robots.txt` too, but submitting explicitly starts indexing sooner.
+4. **Confirm SPA deep links** - `/login` and `/dashboard` must resolve to the app, not 404. The production server serves `index.html` for unknown paths; request one after deploy.
+
+> Current status: config is in place; live-environment smoke test is still pending (no production credentials in this environment). No live demo URL is claimed until the smoke test passes.
 
 ## Verification commands
 
 ```bash
-cd backend
-python -m pytest -q            # backend suite (101 tests at last local pass: 93 V1 + demo-session + 8 startup-config)
-cd ../frontend
-npm run typecheck              # strict tsc -b
-npm run build                  # typecheck + vite build
+npm run typecheck            # tsc --noEmit across src, server, tests, and configs
+npm test                     # vitest suite
+npm run build                # typecheck + vite build
 ```

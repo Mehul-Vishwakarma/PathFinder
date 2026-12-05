@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { Link, useSearchParams, useNavigate } from "react-router-dom";
-import { Compass, Lock, ArrowRight, CheckCircle, AlertCircle } from "lucide-react";
+import { useSearchParams, useNavigate } from "react-router-dom";
+import { Lock, ArrowRight, CheckCircle, AlertCircle } from "lucide-react";
 import api from "../services/api";
+import { Logo } from "../components/common/Logo";
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -31,14 +32,7 @@ export default function ResetPassword() {
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 text-slate-100 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-3">
-        <Link to="/" className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-white">
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-            <Compass className="w-6 h-6" />
-          </div>
-          <span className="bg-gradient-to-r from-white via-slate-100 to-amber-200 bg-clip-text text-transparent">
-            SkillForge AI
-          </span>
-        </Link>
+        <Logo />
         <h2 className="text-xl font-bold text-white">Set New Password</h2>
       </div>
 

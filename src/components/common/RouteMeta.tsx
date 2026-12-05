@@ -9,7 +9,7 @@ interface RouteMetaProps {
 
 export function RouteMeta({ title, description, noindex }: RouteMetaProps) {
   useEffect(() => {
-    document.title = title ? `${title}` : "SkillForge AI — Adaptive Learning Platform";
+    document.title = title ? `${title}` : "PathFinder - Adaptive Learning Platform";
 
     let metaDesc = document.querySelector('meta[name="description"]');
     if (description) {

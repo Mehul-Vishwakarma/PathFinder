@@ -1,33 +1,36 @@
-# PathFinder backend on Render (free tier, no card required).
+# PathFinder on Render (Node).
 # Blueprint: https://render.com/docs/blueprint-spec
-# Dashboard steps: New → Blueprint → select repo → set DATABASE_URL
-# (Neon PostgreSQL) + GEMINI_API_KEY + CORS_ORIGINS (your Vercel URL) → Apply.
-# NOTE: production must use Neon PostgreSQL via DATABASE_URL, not SQLite
-# (Render's free filesystem is ephemeral).
+# Dashboard steps: New -> Blueprint -> select repo -> set the secret values
+# below (sync: false) -> Apply.
+#
+# The app is a single service: Express serves the API and the built SPA from
+# dist/ on the same port.
 services:
   - type: web
-    name: pathfinder-api
-    runtime: python
-    rootDir: backend
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    name: pathfinder
+    runtime: node
+    rootDir: .
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
     healthCheckPath: /health
     envVars:
-      - key: PYTHON_VERSION
-        value: 3.13.0
-      - key: GEMINI_API_KEY
-        sync: false
-      - key: DATABASE_URL
-        sync: false
-      - key: CORS_ORIGINS
-        sync: false
+      - key: NODE_ENV
+        value: production
+      # Required. The server refuses to start in production without it.
       - key: AUTH_SECRET_KEY
         sync: false
-      # Password reset email. Without PASSWORD_RESET_SMTP_HOST the backend
-      # never sends (and never logs) a reset link — the flow is disabled until
-      # real credentials are set here, so no token can leak into logs.
+      # Optional. AI tutor and explanations; the rest of the app works without it.
+      - key: GEMINI_API_KEY
+        sync: false
+      # Optional. Comma-separated allowed origins. Only needed when the
+      # frontend is served from a different host than the API.
+      - key: CORS_ORIGINS
+        sync: false
+      # Optional. Public frontend origin used to build password reset links.
       - key: FRONTEND_BASE_URL
         sync: false
+      # Optional. Password reset email delivery. Without a host, reset links
+      # are not emailed and no token is ever written to the logs.
       - key: PASSWORD_RESET_SMTP_HOST
         sync: false
       - key: PASSWORD_RESET_SMTP_PORT

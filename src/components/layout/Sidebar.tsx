@@ -31,7 +31,7 @@ export function Sidebar() {
               key={item.to}
               to={item.to}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all motion-card ${
                   isActive
                     ? "bg-amber-500/15 text-amber-400 border border-amber-500/20"
                     : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/60"

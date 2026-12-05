@@ -25,7 +25,7 @@ export function Header() {
           <Compass className="w-5 h-5" />
         </div>
         <span className="bg-gradient-to-r from-white via-slate-100 to-amber-200 bg-clip-text text-transparent">
-          SkillForge AI
+          PathFinder
         </span>
       </Link>
 
