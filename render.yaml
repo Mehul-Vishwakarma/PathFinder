@@ -1,0 +1,43 @@
+# PathFinder on Render (Node).
+# Blueprint: https://render.com/docs/blueprint-spec
+# Dashboard steps: New -> Blueprint -> select repo -> set the secret values
+# below (sync: false) -> Apply.
+#
+# The app is a single service: Express serves the API and the built SPA from
+# dist/ on the same port.
+services:
+  - type: web
+    name: pathfinder
+    runtime: node
+    rootDir: .
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Required. The server refuses to start in production without it.
+      - key: AUTH_SECRET_KEY
+        sync: false
+      # Optional. AI tutor and explanations; the rest of the app works without it.
+      - key: GEMINI_API_KEY
+        sync: false
+      # Optional. Comma-separated allowed origins. Only needed when the
+      # frontend is served from a different host than the API.
+      - key: CORS_ORIGINS
+        sync: false
+      # Optional. Public frontend origin used to build password reset links.
+      - key: FRONTEND_BASE_URL
+        sync: false
+      # Optional. Password reset email delivery. Without a host, reset links
+      # are not emailed and no token is ever written to the logs.
+      - key: PASSWORD_RESET_SMTP_HOST
+        sync: false
+      - key: PASSWORD_RESET_SMTP_PORT
+        sync: false
+      - key: PASSWORD_RESET_SMTP_USER
+        sync: false
+      - key: PASSWORD_RESET_SMTP_PASSWORD
+        sync: false
+      - key: PASSWORD_RESET_SMTP_FROM
+        sync: false

@@ -3,8 +3,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
-    include: ["server/tests/**/*.test.ts"],
-    pool: "forks",
-    testTimeout: 15000,
+    include: ["tests/**/*.test.ts"],
+    globals: false,
   },
 });

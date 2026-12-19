@@ -1,6 +1,6 @@
 {
-  "name": "PathFinder — AI-Powered Personalized Learning Path Recommender",
-  "description": "PathFinder analyzes your career goal, current skills, and skill gaps to build a prerequisite-aware learning path with assessments, mastery tracking, and an AI tutor — adapting as you grow.",
+  "name": "PathFinder - AI-Powered Personalized Learning Path Recommender",
+  "description": "PathFinder analyzes your career goal, current skills, and skill gaps to build a prerequisite-aware learning path with assessments, mastery tracking, and an AI tutor - adapting as you grow.",
   "capabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
   ]

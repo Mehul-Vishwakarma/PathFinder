@@ -22,7 +22,10 @@ import type {
   Certificate,
   CompleteRequest,
   CompleteResponse,
+  ContactRequest,
+  ContactResponse,
   Dashboard,
+  DemoStateResponse,
   ForgotPasswordRequest,
   GenericMessageResponse,
   GoalUpdateRequest,
@@ -57,8 +60,9 @@ const DEFAULT_TIMEOUT_MS = 20_000;
 /**
  * Auth calls get 90s instead of the 20s default. Login/register are a real
  * user's first touch, and free-tier hosting cold-starts after idle (30-60s on
- * the first request) — the 20s default would show a spurious "unreachable"
- * error on a healthy backend. Override with VITE_AUTH_TIMEOUT_MS.
+ * the first request) exactly like the demo session - the 20s default would
+ * show a spurious "unreachable" error on a healthy backend. Override with
+ * VITE_AUTH_TIMEOUT_MS.
  */
 const AUTH_TIMEOUT_MS = Number(import.meta.env.VITE_AUTH_TIMEOUT_MS) || 90_000;
 
@@ -171,7 +175,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     try {
       detail = extractDetail(await response.json());
     } catch {
-      // Response body was empty or not JSON — fall through to status text.
+      // Response body was empty or not JSON - fall through to status text.
     }
     throw new ApiError(
       detail ?? `Request failed with status ${response.status} ${response.statusText}`,
@@ -253,7 +257,7 @@ export function updateGoal(
 
 /**
  * Request a password reset link. Always resolves with the same message
- * regardless of whether the address exists — that uniformity is the endpoint's
+ * regardless of whether the address exists - that uniformity is the endpoint's
  * anti-enumeration contract, so the UI must never branch on it.
  */
 export function forgotPassword(
@@ -270,7 +274,7 @@ export function forgotPassword(
 
 /**
  * Read-only check that a reset link is still usable. Does NOT consume the
- * token — redemption does that once, on submit.
+ * token - redemption does that once, on submit.
  */
 export function verifyResetToken(
   token: string,
@@ -293,6 +297,32 @@ export function resetPassword(
     signal,
     timeoutMs: AUTH_TIMEOUT_MS,
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* Demo                                                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Start a one-click demo session. Creates an isolated, pre-seeded demo
+ * learner on the server and returns the SAME TokenResponse contract as
+ * login/register - the session then flows through all normal protected APIs.
+ * No demo credentials exist anywhere in the frontend.
+ *
+ * Timeout is 90s (not the default 20s): free-tier hosting cold-starts after
+ * idle and can take 30-60s - a normal timeout would wrongly show the demo
+ * as unavailable on the first click.
+ */
+export function startDemoSession(signal?: AbortSignal): Promise<AuthResponse> {
+  return request<AuthResponse>("/api/demo/session", {
+    method: "POST",
+    signal,
+    timeoutMs: 90_000,
+  });
+}
+
+export function getDemoState(signal?: AbortSignal): Promise<DemoStateResponse> {
+  return request<DemoStateResponse>("/api/demo/state", { signal });
 }
 
 /* ------------------------------------------------------------------ */
@@ -455,6 +485,27 @@ export function recalculate(
 }
 
 /* ------------------------------------------------------------------ */
+/* Contact / Hire                                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Submit a Hire Me / contact enquiry. Delivered to the configured inbox via
+ * SMTP; resolves with the same acknowledgement whether or not SMTP is wired
+ * in development.
+ */
+export function sendContactMessage(
+  payload: ContactRequest,
+  signal?: AbortSignal,
+): Promise<ContactResponse> {
+  return request<ContactResponse>("/api/contact", {
+    method: "POST",
+    body: payload,
+    signal,
+    timeoutMs: 30_000,
+  });
+}
+
+/* ------------------------------------------------------------------ */
 /* AI Tutor                                                            */
 /* ------------------------------------------------------------------ */
 
@@ -495,6 +546,8 @@ export const api = {
   forgotPassword,
   verifyResetToken,
   resetPassword,
+  startDemoSession,
+  getDemoState,
   createProfile,
   extractProfile,
   generatePath,
@@ -510,6 +563,7 @@ export const api = {
   getAssessment,
   getAssessmentResult,
   recalculate,
+  sendContactMessage,
   explain,
   tutor,
 };

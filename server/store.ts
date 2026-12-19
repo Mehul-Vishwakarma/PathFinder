@@ -3,12 +3,7 @@ import path from "path";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 
-const JWT_SECRET = process.env.AUTH_SECRET_KEY || "pathfinder-jwt-secret-key-2026-studio";
-
-export const DEMO_CREDENTIALS = {
-  email: "demo@pathfinder.ai",
-  password: "demo1234",
-};
+import { getAuthSecret, getTokenExpiryMinutes } from "./config";
 
 // Data interfaces
 export interface Career {
@@ -61,6 +56,7 @@ export interface User {
   goal_description?: string | null;
   experience_level: string;
   hours_per_week: number;
+  is_demo?: boolean;
 }
 
 export interface SkillMasteryRecord {
@@ -120,36 +116,7 @@ class Store {
 
   constructor() {
     this.loadSeedData();
-    this.seedDemoUser();
-  }
-
-  private seedDemoUser() {
-    const email = DEMO_CREDENTIALS.email;
-    if (this.userByEmail.has(email)) return;
-
-    const user: User = {
-      id: 101,
-      email,
-      password_hash: bcrypt.hashSync(DEMO_CREDENTIALS.password, 10),
-      name: "Demo Learner",
-      target_career: "genai_engineer",
-      goal_description: "Ship a production RAG assistant for an internal knowledge base.",
-      experience_level: "Intermediate",
-      hours_per_week: 10,
-    };
-
-    this.users.set(user.id, user);
-    this.userByEmail.set(user.email, user);
-    this.userSkills.set(user.id, new Map([
-      ["python", 62],
-      ["llm_fundamentals", 48],
-      ["machine_learning", 30],
-    ]));
-    this.userActivities.set(user.id, new Map([
-      ["res_python_1", { status: "completed", started_at: "2026-10-14T09:00:00.000Z", completed_at: "2026-10-19T18:30:00.000Z" }],
-      ["res_llm_1", { status: "in_progress", started_at: "2026-10-21T08:15:00.000Z" }],
-      ["res_ml_1", { status: "not_started" }],
-    ]));
+    this.initDefaultDemoUser();
   }
 
   private loadSeedData() {
@@ -176,13 +143,49 @@ class Store {
     }
   }
 
+  private initDefaultDemoUser() {
+    const demoUser: User = {
+      id: 101,
+      email: "demo@pathfinder.ai",
+      password_hash: bcrypt.hashSync("demo1234", 8),
+      name: "Alex Vance",
+      target_career: "genai_engineer",
+      goal_description: "Transition to GenAI Engineering with emphasis on RAG & Agents",
+      experience_level: "Intermediate",
+      hours_per_week: 10,
+      is_demo: true,
+    };
+
+    this.users.set(demoUser.id, demoUser);
+    this.userByEmail.set(demoUser.email.toLowerCase(), demoUser);
+
+    // Initial skill masteries for demo user
+    const demoSkills = new Map<string, number>([
+      ["python", 75],
+      ["machine_learning", 40],
+      ["llm_fundamentals", 50],
+      ["prompt_engineering", 60],
+      ["llm_apis", 45],
+      ["embeddings", 30],
+      ["fastapi", 55],
+    ]);
+    this.userSkills.set(demoUser.id, demoSkills);
+
+    // Demo activities
+    const demoActs = new Map<string, { status: "not_started" | "in_progress" | "completed"; started_at?: string; completed_at?: string }>();
+    demoActs.set("res_python_1", { status: "completed", completed_at: new Date(Date.now() - 86400000 * 5).toISOString() });
+    demoActs.set("res_llm_1", { status: "in_progress", started_at: new Date(Date.now() - 86400000).toISOString() });
+    this.userActivities.set(demoUser.id, demoActs);
+  }
+
   generateToken(user: User): string {
-    return jwt.sign({ sub: user.id, email: user.email }, JWT_SECRET, { expiresIn: "7d" });
+    const expiresIn = getTokenExpiryMinutes() * 60;
+    return jwt.sign({ sub: user.id, email: user.email }, getAuthSecret(), { expiresIn });
   }
 
   verifyToken(token: string): { sub: number; email: string } | null {
     try {
-      return (jwt.verify(token, JWT_SECRET) as unknown) as { sub: number; email: string };
+      return (jwt.verify(token, getAuthSecret()) as unknown) as { sub: number; email: string };
     } catch {
       return null;
     }
@@ -195,6 +198,36 @@ class Store {
     const payload = this.verifyToken(parts[1]);
     if (!payload) return null;
     return this.users.get(payload.sub) || null;
+  }
+
+  createDemoSession(): { user: User; token: string } {
+    const demoId = Math.floor(Math.random() * 89999) + 10000;
+    const user: User = {
+      id: demoId,
+      email: `demo_${demoId}@pathfinder.demo`,
+      password_hash: bcrypt.hashSync(`demo_${demoId}`, 8),
+      name: "Alex Vance (Demo)",
+      target_career: "genai_engineer",
+      goal_description: "Explore GenAI career path with pre-seeded mastery gaps",
+      experience_level: "Intermediate",
+      hours_per_week: 10,
+      is_demo: true,
+    };
+
+    this.users.set(user.id, user);
+    this.userByEmail.set(user.email.toLowerCase(), user);
+
+    const initialSkills = new Map<string, number>([
+      ["python", 75],
+      ["machine_learning", 45],
+      ["llm_fundamentals", 50],
+      ["prompt_engineering", 55],
+      ["fastapi", 60],
+    ]);
+    this.userSkills.set(user.id, initialSkills);
+
+    const token = this.generateToken(user);
+    return { user, token };
   }
 
   getSkillsForUser(userId: number): Record<string, number> {

@@ -1,17 +1,13 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Compass, Lock, Mail, User as UserIcon, Clock, Target, AlertCircle } from "lucide-react";
+import { ArrowRight, Lock, Mail, User as UserIcon, Clock, Target, Sparkles, AlertCircle } from "lucide-react";
 import api from "../services/api";
 import { useLearner } from "../app/LearnerContext";
-import { DEMO_CREDENTIALS } from "../constants/demo";
-
-const fieldClass =
-  "w-full pl-9 pr-3 py-2 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-md text-sm text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-gold)] focus-visible:ring-1 focus-visible:ring-[var(--accent-gold)]/40";
-const labelClass = "block text-[10px] font-medium text-[var(--text-muted)] mb-1.5";
+import { Logo } from "../components/common/Logo";
 
 export default function Login() {
   const navigate = useNavigate();
-  const { login } = useLearner();
+  const { login, startDemo } = useLearner();
 
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
@@ -52,67 +48,58 @@ export default function Login() {
     }
   };
 
-  const fillDemo = () => {
-    setMode("login");
-    setEmail(DEMO_CREDENTIALS.email);
-    setPassword(DEMO_CREDENTIALS.password);
-    setError(null);
+  const handleDemoClick = async () => {
+    setIsLoading(true);
+    try {
+      await startDemo();
+      navigate("/dashboard");
+    } catch (err: any) {
+      setError(err.message || "Failed to start demo session.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const tabClass = (active: boolean) =>
-    `flex-1 py-2.5 text-[10px] font-semibold border-b-2 -mb-px transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-gold)]/40 ${
-      active
-        ? "border-[var(--accent-gold)] text-[var(--text-main)]"
-        : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]"
-    }`;
-
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] flex flex-col justify-center py-12 sm:px-6 lg:px-8 text-[var(--text-main)] font-sans">
+    <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 text-slate-100 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-3">
-        <Link to="/" className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-[var(--text-main)]">
-          <span className="w-9 h-9 rounded-md bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/30 flex items-center justify-center text-[var(--accent-gold)]">
-            <Compass className="w-5 h-5" aria-hidden="true" />
-          </span>
-          <span>PathFinder</span>
-        </Link>
-        <p className="text-sm text-[var(--text-muted)]">
-          {mode === "login"
-            ? "Sign in to continue your roadmap"
-            : "Create a profile to generate a roadmap"}
+        <Logo />
+        <p className="text-sm text-slate-400">
+          {mode === "login" ? "Sign in to access your adaptive roadmap" : "Create a new profile to generate your learning path"}
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg px-6 pt-2 pb-8 sm:px-10 space-y-6">
-          <div className="flex border-b border-[var(--border-color)]">
+        <div className="bg-slate-900 border border-slate-800 py-8 px-6 shadow-2xl rounded-2xl sm:px-10 space-y-6">
+          {/* Tabs */}
+          <div className="flex rounded-xl bg-slate-950 p-1 border border-slate-800">
             <button
-              type="button"
               onClick={() => {
                 setMode("login");
                 setError(null);
               }}
-              className={tabClass(mode === "login")}
+              className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-colors ${
+                mode === "login" ? "bg-amber-500 text-slate-950 shadow" : "text-slate-400 hover:text-white"
+              }`}
             >
               Sign In
             </button>
             <button
-              type="button"
               onClick={() => {
                 setMode("register");
                 setError(null);
               }}
-              className={tabClass(mode === "register")}
+              className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-colors ${
+                mode === "register" ? "bg-amber-500 text-slate-950 shadow" : "text-slate-400 hover:text-white"
+              }`}
             >
               Create Account
             </button>
           </div>
 
           {error && (
-            <div
-              role="alert"
-              className="px-3 py-2 rounded-md bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/30 text-[var(--accent-gold)] text-xs flex items-start gap-2"
-            >
-              <AlertCircle className="w-4 h-4 text-[var(--accent-gold)] shrink-0 mt-px" aria-hidden="true" />
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
               <span>{error}</span>
             </div>
           )}
@@ -120,60 +107,54 @@ export default function Login() {
           <form className="space-y-4" onSubmit={handleSubmit}>
             {mode === "register" && (
               <div>
-                <label htmlFor="full-name" className={labelClass}>Full name</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Full Name</label>
                 <div className="relative">
-                  <UserIcon className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-3" aria-hidden="true" />
+                  <UserIcon className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
                   <input
-                    id="full-name"
                     type="text"
                     required
-                    autoComplete="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Your name"
-                    className={fieldClass}
+                    placeholder="Alex Vance"
+                    className="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500"
                   />
                 </div>
               </div>
             )}
 
             <div>
-              <label htmlFor="email" className={labelClass}>Email address</label>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Email address</label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-3" aria-hidden="true" />
+                <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
                 <input
-                  id="email"
                   type="email"
                   required
-                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className={fieldClass}
+                  placeholder="alex@example.com"
+                  className="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500"
                 />
               </div>
             </div>
 
             <div>
-              <div className="flex items-baseline justify-between mb-1.5">
-                <label htmlFor="password" className={`${labelClass} mb-0`}>Password</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-medium text-slate-300">Password</label>
                 {mode === "login" && (
-                  <Link to="/forgot-password" className="text-xs text-[var(--accent-gold)] hover:text-[var(--accent-gold)]">
+                  <Link to="/forgot-password" className="text-xs text-amber-400 hover:underline">
                     Forgot password?
                   </Link>
                 )}
               </div>
               <div className="relative">
-                <Lock className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-3" aria-hidden="true" />
+                <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
                 <input
-                  id="password"
                   type="password"
                   required
-                  autoComplete={mode === "login" ? "current-password" : "new-password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className={fieldClass}
+                  className="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500"
                 />
               </div>
             </div>
@@ -181,14 +162,13 @@ export default function Login() {
             {mode === "register" && (
               <>
                 <div>
-                  <label htmlFor="target-career" className={labelClass}>Target role</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">Target Career Role</label>
                   <div className="relative">
-                    <Target className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-3" aria-hidden="true" />
+                    <Target className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
                     <select
-                      id="target-career"
                       value={targetCareer}
                       onChange={(e) => setTargetCareer(e.target.value)}
-                      className={fieldClass}
+                      className="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500"
                     >
                       <option value="genai_engineer">GenAI Engineer</option>
                       <option value="ai_engineer">AI Engineer</option>
@@ -201,12 +181,11 @@ export default function Login() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="experience" className={labelClass}>Experience</label>
+                    <label className="block text-xs font-medium text-slate-300 mb-1">Experience Level</label>
                     <select
-                      id="experience"
                       value={experienceLevel}
                       onChange={(e) => setExperienceLevel(e.target.value)}
-                      className="w-full px-3 py-2 bg-[var(--bg-primary)] border border-[var(--border-color)] rounded-md text-sm text-[var(--text-main)] focus:outline-none focus:border-[var(--accent-gold)] focus-visible:ring-1 focus-visible:ring-[var(--accent-gold)]/40"
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500"
                     >
                       <option value="Beginner">Beginner</option>
                       <option value="Intermediate">Intermediate</option>
@@ -215,17 +194,16 @@ export default function Login() {
                   </div>
 
                   <div>
-                    <label htmlFor="hours" className={labelClass}>Hours / week</label>
+                    <label className="block text-xs font-medium text-slate-300 mb-1">Study Hours/Week</label>
                     <div className="relative">
-                      <Clock className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-3" aria-hidden="true" />
+                      <Clock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
                       <input
-                        id="hours"
                         type="number"
                         min="2"
                         max="60"
                         value={hoursPerWeek}
                         onChange={(e) => setHoursPerWeek(Number(e.target.value))}
-                        className={fieldClass}
+                        className="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500"
                       />
                     </div>
                   </div>
@@ -236,38 +214,30 @@ export default function Login() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full mt-2 py-2.5 px-4 bg-[var(--accent-gold)] hover:bg-[var(--accent-gold)] disabled:opacity-60 disabled:cursor-not-allowed text-[var(--text-main)] font-semibold rounded-md text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-primary)]"
+              className="w-full mt-2 py-2.5 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-sm transition-colors shadow-lg shadow-amber-500/10 flex items-center justify-center gap-2"
             >
-              {isLoading
-                ? "Signing in…"
-                : mode === "login"
-                ? "Sign in"
-                : "Create account and build roadmap"}
+              <span>{isLoading ? "Processing..." : mode === "login" ? "Sign In" : "Create Account & Generate Roadmap"}</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
           </form>
-        </div>
 
-        <div className="mt-6 border border-dashed border-[var(--border-color)] rounded-lg px-6 py-4 sm:px-8">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div>
-              <p className="text-[10px] text-[var(--text-muted)]">
-                Demo access
-              </p>
-              <p className="mt-1 font-mono text-[10px] text-[var(--text-main)]">
-                {DEMO_CREDENTIALS.email} <span className="text-[var(--text-muted)]">/</span> <span className="text-[var(--text-muted)]">········</span>
-              </p>
+          <div className="relative pt-2">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-slate-800" />
             </div>
-            <button
-              type="button"
-              onClick={fillDemo}
-              className="px-3 py-1.5 text-[10px] font-medium text-[var(--text-main)] border border-[var(--border-color)] hover:border-[var(--accent-gold)]/60 hover:text-[var(--text-main)] rounded-md transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-gold)]/40"
-            >
-              Fill demo credentials
-            </button>
+            <div className="relative flex justify-center text-xs">
+              <span className="bg-slate-900 px-3 text-slate-500">Or explore without registering</span>
+            </div>
           </div>
-          <p className="mt-2 text-[10px] text-[var(--text-muted)]">
-            Shared sample account with partial progress. Data resets when the server restarts.
-          </p>
+
+          <button
+            onClick={handleDemoClick}
+            disabled={isLoading}
+            className="w-full py-2.5 px-4 bg-slate-950 hover:bg-slate-800 text-slate-200 font-semibold rounded-xl text-sm border border-slate-800 transition-colors flex items-center justify-center gap-2"
+          >
+            <Sparkles className="w-4 h-4 text-amber-400" />
+            <span>Launch Interactive Demo Sandbox</span>
+          </button>
         </div>
       </div>
     </div>

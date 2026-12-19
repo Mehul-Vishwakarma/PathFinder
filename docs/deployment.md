@@ -1,76 +1,88 @@
-# PathFinder — Deployment
+# PathFinder - Deployment
 
 > Single source of truth for environments, config, and deploy steps.
 
 ## Topology
 
 ```text
-Vercel → static build (dist/) with SPA rewrites (vercel.json)
-       → Express API (server.ts) served by the same deployment
-State  → in-memory (server/store.ts); resets on redeploy/restart
-AI     → Gemini (optional)
+PathFinder → Render (Node service, render.yaml blueprint)
+              Express serves the API and the built SPA (dist/) on one port
+AI          → Gemini
 ```
 
-The app is a single Node process: Express serves `/api/*` and the built SPA. There is no separate Python/Render service and no external database.
+The frontend and API share an origin, so no CORS configuration and no separate frontend deploy are needed. `CORS_ORIGINS` only matters if you split them onto different hosts.
 
 ## Environment variables
 
-Names only — never commit values. See `.env.example`.
+Every variable is read by `server/config.ts`; `.env.example` mirrors it exactly. Never commit values.
 
 | Variable | Required? | Purpose |
 |----------|-----------|---------|
 | `PORT` | No | Server port (default `3000`) |
-| `NODE_ENV` | No | `production` serves `dist/` statically; otherwise Vite middleware |
-| `AUTH_SECRET_KEY` | Prod | JWT signing secret (dev has a hardcoded fallback in `server/store.ts` — always set in prod) |
-| `GEMINI_API_KEY` | AI features only | Tutor, explanations, profile extraction |
-| `VITE_GEMINI_API_KEY` | Optional | Client-side Gemini access (if used) |
-| `VITE_API_BASE_URL` | No | API origin; leave empty for same-origin. Any `:8000`/localhost value is coerced to same-origin for local dev |
-| `VITE_AUTH_TIMEOUT_MS` | No | Auth request timeout override |
+| `AUTH_SECRET_KEY` | **Prod, fail-closed** | HS256 signing secret for access tokens. Startup aborts in production without it. Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `AUTH_TOKEN_EXPIRY_MINUTES` | No | Access token lifetime (default `10080` = 7 days) |
+| `PASSWORD_RESET_TOKEN_MINUTES` | No | Reset link lifetime (default `60`) |
+| `GEMINI_API_KEY` | AI features only | Tutor + explanations. Without it AI returns a graceful fallback; everything else works. |
+| `VITE_API_BASE_URL` | No | API base URL. Leave empty for the same-origin default. |
 | `VITE_GOOGLE_SITE_VERIFICATION` | No | Search Console HTML-tag token (ownership only, not a secret) |
 | `VITE_BING_SITE_VERIFICATION` | No | Bing Webmaster HTML-tag token |
+| `CORS_ORIGINS` | Split deploys only | Comma-separated allowed origins. Empty = same-origin only. |
+| `FRONTEND_BASE_URL` | No | Public frontend origin used to build password reset links |
+| `PASSWORD_RESET_SMTP_HOST` | Reset email | SMTP host. Unset → reset links are not emailed and no token is ever logged. |
+| `PASSWORD_RESET_SMTP_PORT` | No | SMTP port (default `587`; `465` implies TLS) |
+| `PASSWORD_RESET_SMTP_USER` | No | SMTP username |
+| `PASSWORD_RESET_SMTP_PASSWORD` | No | SMTP password |
+| `PASSWORD_RESET_SMTP_FROM` | No | Sender address (defaults to the SMTP user) |
+| `CONTACT_TO_EMAIL` | Contact form | Inbox for `/hire` enquiries. Falls back to `PASSWORD_RESET_SMTP_FROM`. |
 
-Generate a secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Never commit `.env`.
-
-## Search engine setup
-
-SEO assets ship in `public/`: `robots.txt`, `sitemap.xml` (public routes only), `llms.txt`, `og-image.png`. Canonical/Open Graph/Twitter/JSON-LD tags live in `index.html`; per-route canonical and OG tags are set by `src/components/common/RouteMeta.tsx`.
-
-After each deploy:
-
-1. **Register the property** — Google: <https://search.google.com/search-console> → add property → *URL prefix* → `https://path-finder-zeta-blond.vercel.app/`. Bing: <https://www.bing.com/webmasters>.
-2. **Verify** — prefer the DNS TXT record; it works even when a crawler does not execute JavaScript. HTML meta tag is the fallback: set `VITE_GOOGLE_SITE_VERIFICATION` / `VITE_BING_SITE_VERIFICATION` and rebuild (`applySiteVerification()` emits the tag, blank = nothing emitted).
-3. **Submit the sitemap** — `https://path-finder-zeta-blond.vercel.app/sitemap.xml`.
-4. **Confirm SPA deep links** — the host must rewrite unknown paths to `/index.html` so `/login` and `/reset-password` resolve instead of 404ing. No `vercel.json` is committed in this repo, so this rewrite has to be configured in the Vercel project (or added as `vercel.json` with a catch-all rewrite, excluding `/api/*` and `/health`).
+Never commit `.env` - verify with `git ls-files | findstr .env` (only `*.example` should be tracked).
 
 ## Local development
 
-Prerequisites: Node.js 20+ (npm).
+Prerequisites: Node.js 18+ (npm 9+).
 
 ```bash
 npm install
-copy .env.example .env       # macOS/Linux: cp — then set values
-npm run dev                  # http://localhost:3000 (Express API + Vite SPA)
+copy .env.example .env       # macOS/Linux: cp .env.example .env
+npm run dev                  # http://localhost:3000
 ```
 
-Optional production-style run:
+`npm run dev` starts Vite and mounts the Express API as middleware, so the SPA and the API share port 3000. `GET /health` should return `{"status":"healthy"}`.
+
+## Production build
 
 ```bash
-npm run build                # tsc -b && vite build
-npm start                    # tsx server.ts — serves dist/ + API on PORT (default 3000)
+npm run build                # typecheck + vite build -> dist/
+npm start                    # Express serves API + dist/ on PORT (default 3000)
 ```
 
-## Production deploy
+`npm start` requires `dist/` to exist - it exits with a clear error if the build is missing. In production mode `AUTH_SECRET_KEY` is mandatory and startup fails fast if it is missing.
 
-1. Deploy to Vercel (static `dist/` + serverless/Node entry) or any Node host.
-2. Set `AUTH_SECRET_KEY` and (for AI features) `GEMINI_API_KEY` in the host's environment.
-3. Smoke test: `/health` → `/api/auth/register` → `/api/path/generate` → `/api/assessment/start`.
+## Deploy to Render
 
-> Note: state is in-memory, so accounts, progress and roadmap data do not persist across restarts or between serverless invocations.
+`render.yaml` is a Node blueprint: it runs `npm ci && npm run build` and starts with `npm start`, with `healthCheckPath: /health`.
+
+1. Render dashboard → New → Blueprint → select the repo.
+2. Set the secrets the blueprint marks `sync: false`: at minimum `AUTH_SECRET_KEY`; add `GEMINI_API_KEY` for AI features.
+3. Apply, then smoke test `/health`.
+
+If you split the frontend onto a different host, also set `CORS_ORIGINS` to that origin and `VITE_API_BASE_URL` to the API URL before building.
+
+## Search engine setup
+
+SEO metadata ships in the build: canonical/Open Graph/Twitter/JSON-LD tags in `index.html`, and per-route metadata via `RouteMeta`.
+
+1. **Register the property** - Google: <https://search.google.com/search-console> → add property → *URL prefix*.
+2. **Verify.** The HTML meta tag only works if a crawler executes JavaScript, so a DNS TXT record is preferred. Use the meta tag only if you cannot edit DNS: paste the token into `.env` (`VITE_GOOGLE_SITE_VERIFICATION` / `VITE_BING_SITE_VERIFICATION`) and rebuild. `applySiteVerification()` then emits the `<meta>` tag; with the vars blank it emits nothing.
+3. **Submit the sitemap** - the sitemap and robots files are static assets under `public/`. Both consoles discover them from `robots.txt` too, but submitting explicitly starts indexing sooner.
+4. **Confirm SPA deep links** - `/login` and `/dashboard` must resolve to the app, not 404. The production server serves `index.html` for unknown paths; request one after deploy.
+
+> Current status: config is in place; live-environment smoke test is still pending (no production credentials in this environment). No live demo URL is claimed until the smoke test passes.
 
 ## Verification commands
 
 ```bash
-npm run typecheck            # tsc -b --noEmit
-npm test                     # vitest API smoke tests
+npm run typecheck            # tsc --noEmit across src, server, tests, and configs
+npm test                     # vitest suite
 npm run build                # typecheck + vite build
 ```

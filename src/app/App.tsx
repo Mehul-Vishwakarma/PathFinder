@@ -6,6 +6,8 @@ import Login from "../pages/Login";
 import ForgotPassword from "../pages/ForgotPassword";
 import ResetPassword from "../pages/ResetPassword";
 import Landing from "../pages/Landing";
+import Demo from "../pages/Demo";
+import Hire from "../pages/Hire";
 import { RouteMeta } from "../components/common/RouteMeta";
 import type { JSX } from "react";
 
@@ -35,7 +37,7 @@ function PublicRoot() {
       <RouteMeta
         path="/"
         title="PathFinder"
-        description="PathFinder analyzes your career goal, current skills, and skill gaps to build a prerequisite-aware learning path with assessments, mastery tracking, and an AI tutor — adapting as you grow."
+        description="PathFinder analyzes your career goal, current skills, and skill gaps to build a prerequisite-aware learning path with assessments, mastery tracking, and an AI tutor - adapting as you grow."
       />
       <Landing />
     </>
@@ -54,8 +56,8 @@ export default function App() {
               <>
                 <RouteMeta
                   path="/login"
-                  title="Sign in — PathFinder"
-                  description="Sign in to PathFinder to continue your personalized learning path — your skill gaps, roadmap, and progress are waiting."
+                  title="Sign in - PathFinder"
+                  description="Sign in to PathFinder to continue your personalized learning path - your skill gaps, roadmap, and progress are waiting."
                 />
                 <Login />
               </>
@@ -67,7 +69,7 @@ export default function App() {
               <>
                 <RouteMeta
                   path="/forgot-password"
-                  title="Reset your password — PathFinder"
+                  title="Reset your password - PathFinder"
                   description="Request a single-use password reset link for your PathFinder account."
                 />
                 <ForgotPassword />
@@ -78,8 +80,34 @@ export default function App() {
             path="/reset-password"
             element={
               <>
-                <RouteMeta path="/reset-password" title="Set a new password — PathFinder" noindex />
+                <RouteMeta path="/reset-password" title="Set a new password - PathFinder" noindex />
                 <ResetPassword />
+              </>
+            }
+          />
+          <Route
+            path="/demo"
+            element={
+              <>
+                <RouteMeta
+                  path="/demo"
+                  title="Interactive Demo - PathFinder"
+                  description="Explore PathFinder with a pre-configured learner: skill-gap analysis, a prerequisite-aware roadmap, assessments, mastery tracking, and an AI tutor."
+                />
+                <Demo />
+              </>
+            }
+          />
+          <Route
+            path="/hire"
+            element={
+              <>
+                <RouteMeta
+                  path="/hire"
+                  title="Hire Mehul Vishwakarma - Software Engineer (AI/ML)"
+                  description="Mehul Vishwakarma builds production AI systems with Python, FastAPI, React, and the Gemini API. Available for freelance now and full-time roles from 2027."
+                />
+                <Hire />
               </>
             }
           />
@@ -97,7 +125,7 @@ export default function App() {
                 path={path}
                 element={
                   <>
-                    <RouteMeta path={path} title={`${label} — PathFinder`} noindex />
+                    <RouteMeta path={path} title={`${label} - PathFinder`} noindex />
                     <Page />
                   </>
                 }
