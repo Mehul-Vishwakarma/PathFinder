@@ -2,6 +2,34 @@
 
 PathFinder analyzes your career goal, current skills, and skill gaps to build a prerequisite-aware learning path that adapts as your mastery grows.
 
+**Live demo:** https://path-finder-zeta-blond.vercel.app/
+
+## Verified catalog and test counts
+
+Seed data in `server/data/*.json` (counted from the files in this repo):
+
+| Data | Count |
+|---|---|
+| Careers | 5 |
+| Unique skills | 15 |
+| Career-skill requirements | 25 rows |
+| Prerequisite edges | 13 (11 hard, 2 soft) |
+| Assessment questions | 3 |
+| Resources | 5 |
+
+Backend: Express + TypeScript with 9 route modules
+(`auth · demo · profile · path · progress · assessment · adaptation · ai · contact`),
+JWT authentication with bcrypt. Gemini (`gemini-2.5-flash`) explains decisions
+but never makes them — gap ranking (`gap × importance`) and prerequisite
+ordering are deterministic, with a deterministic fallback when the AI call fails.
+
+Tests: 33 Vitest/Supertest cases across 4 suites — api 9, config 11, contact 5,
+pathGenerator 8 (`npm test`).
+
+> State is deliberately in-memory for the demo: accounts, mastery and reset
+> tokens reset on server restart. This demo is not production-ready as a data
+> product until the store is replaced with persistence.
+
 ## Features
 
 - **Skill-Gap Analysis:** Automatically calculates current vs. required mastery for various target careers (GenAI Engineer, AI Engineer, ML Engineer, Data Scientist, Backend Developer).

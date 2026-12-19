@@ -49,7 +49,7 @@ PathFinder does not simply recommend learning resources. It models what the lear
 
 ## Prerequisite-aware learning
 
-Skills sit in a directed graph (65 edges over 77 skills, typed `hard`/`soft`). A skill is `ready` only when its prerequisites meet required mastery - otherwise `blocked` with the unresolved prerequisites listed.
+Skills sit in a directed graph (13 edges over 15 unique skills, typed `hard`/`soft`). A skill is `ready` only when its prerequisites meet required mastery - otherwise `blocked` with the unresolved prerequisites listed.
 
 ```text
 Python → ML Fundamentals → LLM Fundamentals → Embeddings

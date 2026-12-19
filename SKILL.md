@@ -3,7 +3,7 @@
 > Delivery protocol: **BEFORE** (Inspect 4) → **DURING** (Preserve 6) → **AFTER A-G** (CODE/DATA/TESTS/SECURITY/DOCUMENTATION/GIT/INTERVIEW). See local `.opencode` §0 for authoritative A-G table when working locally.
 
 > Use this at **every** phase/commit. Copy the checklist into your prompt to Muse Spark so nothing is forgotten.
-> Source of truth for Commit 3 pattern: `77-skill catalog + 5 careers + 65 prereqs + Gemini /extract + 3-layer validation`.
+> Current catalog: `15 skills + 5 careers + 13 prerequisite edges (11 hard, 2 soft) + 5 resources + 3 assessment questions`; Express API with 9 route modules; 33 Vitest/Supertest cases.
 
 ---
 

@@ -29,8 +29,8 @@ const GITHUB = "https://github.com/Mehul-Vishwakarma";
 const LINKEDIN = "https://www.linkedin.com/in/mehulvishwakarma/";
 
 const stats = [
-  { value: "5", label: "Production-grade products shipped" },
-  { value: "93.7%", label: "Best model accuracy (irrigation ML)" },
+  { value: "33", label: "Vitest / Supertest cases in this repo" },
+  { value: "88.50%", label: "Avg. per-parcel accuracy (irrigation ML)" },
   { value: "Top 15", label: "VOID Hacks 7.0, 250+ teams" },
   { value: "8.65", label: "CGPA, B.Tech CSE (AI & ML)" },
 ];
@@ -86,9 +86,9 @@ const projects = [
   {
     name: "PathFinder",
     tagline: "AI-powered adaptive learning path recommender",
-    tech: "FastAPI · React · TypeScript · PostgreSQL · Gemini API",
+    tech: "React · TypeScript · Express · JWT · Gemini 2.5 Flash",
     detail:
-      "Deterministic prerequisite ordering across 77 skills and 65 edges, with 93 backend tests. Gemini is limited to grounded explanations; gap analysis and mastery scoring run deterministically.",
+      "Deterministic prerequisite ordering across 15 skills and 13 edges, with 33 Vitest/Supertest cases. Gemini is limited to grounded explanations; gap analysis and mastery scoring run deterministically.",
     award: "Live product",
     href: "https://path-finder-zeta-blond.vercel.app/",
     featured: true,
@@ -96,29 +96,29 @@ const projects = [
   {
     name: "HealthAI Guardian",
     tagline: "Conversational health triage assistant",
-    tech: "React · TypeScript · Gemini 1.5 Flash · Scikit-learn",
+    tech: "React · TypeScript · Gemini 2.5 Flash",
     detail:
-      "Risk classifiers for diabetes and Alzheimer's indicators, speech-to-speech symptom input, and a deterministic emergency red-flag detector.",
+      "Gemini chat with voice output, a rule-based emergency red-flag detector, and simulated vitals / risk scores. Prototype, not a diagnostic tool.",
     award: "Top 15 / 250+ teams - VOID Hacks 7.0",
     href: "https://healthguardianai-two.vercel.app/",
   },
   {
     name: "FRA Atlas",
     tagline: "Forest Rights Act digitization & decision support",
-    tech: "Python · FastAPI · MySQL · Tesseract OCR · Rule engine",
+    tech: "Next.js 15 · React 19 · TypeScript · Leaflet",
     detail:
-      "OCR ingestion pipeline that extracts beneficiary fields from scanned claims into a validated schema, plus a rule engine mapping eligible beneficiaries to welfare schemes.",
+      "Forest Rights Act claims dashboard with a real Leaflet map over static JSON data; sign-in, OCR and eligibility flows are simulated. Prototype with live demo.",
     award: "Social impact",
-    href: "https://minor-project-am2.streamlit.app/",
+    href: "https://fra-prototype-25108.vercel.app",
   },
   {
     name: "Smart Irrigation",
     tagline: "ML soil-moisture & irrigation demand prediction",
-    tech: "Python · Scikit-learn · Streamlit · IoT sensors",
+    tech: "Python · Scikit-learn · Streamlit",
     detail:
-      "Multi-output Random Forest over 19 IoT sensors at 93.7% accuracy, cutting simulated water waste by roughly 30% versus fixed schedules.",
+      "Multi-output Random Forest classifier over 20 sensor features in a 2,000-row dataset: 86.75% / 90.75% / 88.00% per-parcel test accuracy (88.50% average).",
     award: "AICTE & Shell India internship",
-    href: "https://smart-irrigation-mv.streamlit.app/",
+    href: "https://github.com/Mehul-Vishwakarma/smart-irrigation-mv",
   },
   {
     name: "FitRep",
@@ -339,9 +339,10 @@ export default function Hire() {
                 it - so I build both.
               </p>
               <p>
-                I have shipped an adaptive learning recommender, an AI health triage
-                assistant, an OCR document pipeline, and an IoT irrigation model - each
-                with real deployments, tests, and users in mind. I work across the stack:
+                I have shipped an adaptive learning recommender, an AI health-assistant
+                prototype, a Forest Rights Act claims dashboard prototype, and a
+                multi-output irrigation classifier - each built with tests and real
+                deployments in mind. I work across the stack:
                 typed React on the front, FastAPI or Express on the back, Postgres for
                 state, and Gemini where an LLM genuinely helps.
               </p>

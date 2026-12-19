@@ -10,34 +10,34 @@ PathFinder is an adaptive learning system that continuously recalculates the lea
 
 | Area | Implementation |
 |------|----------------|
-| Frontend | React 18 + Vite 5 + TypeScript (strict), displays backend results only |
-| Backend | FastAPI + Pydantic v2 + SQLAlchemy 2.0 |
-| Database | PostgreSQL / Neon (prod) · SQLite (local) |
-| AI | Gemini only (no Groq provider in code) |
+| Frontend | React 18 + Vite + TypeScript (strict), displays backend results only |
+| Backend | Express 4 + TypeScript, single process serving API + SPA |
+| Database | None — in-memory `Map` store seeded from `server/data/*.json`; state resets on restart |
+| AI | Gemini (`gemini-2.5-flash`) for explanations only, deterministic fallback |
 | Authentication | JWT (HS256) + bcrypt, ownership + IDOR checks |
 | Skill engine | Deterministic gap engine (`gap × importance`) |
 | Prerequisites | Dependency graph + Kahn topological ordering + cycle detection |
 | Assessment | Server-controlled scoring, idempotent submit, no answer leak |
 | Mastery | `0.3 × previous + 0.7 × quiz`, recorded in `MasteryHistory` |
 | Adaptation | Dynamic roadmap recalculation + `cleared_skills` |
-| Deployment | Vercel + Render + Neon |
-| Testing | pytest (83) + frontend typecheck/build |
+| Deployment | Single-port Express serving API + built SPA (live demo on Vercel) |
+| Testing | Vitest + Supertest: 33 cases (api 9 · config 11 · contact 5 · pathGenerator 8) |
 
 ## Security story (10R.4)
 
-Registration/login with generic `401` (no user-enumeration oracle) · bcrypt hashing · HS256 bearer tokens (24h default) · server-derived learner identity (token, never client IDs) · ownership checks / IDOR protection (`403`/`404`) · server-controlled assessment bar · fail-closed `AUTH_SECRET_KEY` outside local dev · no secrets committed. Password reset: opaque single-use DB-backed tokens (SHA-256 digest only, never raw), one generic response for known and unknown addresses, per-IP rate limits, SMTP delivery only (the raw link is never logged).
+Registration/login with generic `401` (no user-enumeration oracle) · bcrypt hashing · HS256 bearer tokens (7-day default) · server-derived learner identity (token, never client IDs) · ownership checks / IDOR protection (`403`/`404`) · server-controlled assessment bar · fail-closed `AUTH_SECRET_KEY` outside local dev · no secrets committed. Password reset: opaque single-use in-memory tokens (SHA-256 digest only, never raw), one generic response for known and unknown addresses, per-IP rate limits, SMTP delivery only (the raw link is never logged).
 
 ## Testing evidence
 
-Backend pytest: 116 passing - auth · authorization/IDOR · password reset (15) · prerequisites (ordering, readiness, cycles) · assessment integrity · database integrity (FK, persistence, isolation) · adaptation (strong + weak directions) · integration/regression. Frontend: strict typecheck + production build green.
+Vitest + Supertest: 33 cases across 4 suites (api 9 · config 11 · contact 5 · pathGenerator 8) covering auth/config, path generation, API behaviour and the contact endpoint. Run with `npm test`.
 
 ## Milestone history (condensed)
 
-Skill-gap + path engines → canonical catalog (77 skills) + Gemini extraction → resources (50/20/20/10) → roadmap/progress/dashboard/certificate → assessment (30/70 blend) → adaptation (`cleared_skills`) → AI tutor → React frontend → hardening 10R.1–10R.5 (prereqs, persistence, assessment integrity, auth, test isolation) → 10R.6 deployment audit (config only, no app changes) → password reset (opaque single-use tokens, SMTP delivery only, never logged, enumeration-safe). Live deploy verification is the remaining step (blocked on secrets, no mocks substituted).
+Skill-gap + path engines over the current catalog (5 careers, 15 skills, 13 prerequisite edges, 5 resources, 3 assessment questions) → roadmap/progress/dashboard → assessment → adaptation → AI tutor (Gemini explanations with deterministic fallback) → React frontend → hardening → seeded demo account + Hire page with contact endpoint. State is in-memory and resets on restart; there is no database.
 
 ## Known limitations (deliberate V1 scope)
 
-Curated catalog (77 skills, 5 careers, 8 resources, 20 questions) · Gemini-dependent AI features · no full RAG knowledge system · prototype analytics · no recommendation ML model · no Alembic migrations yet · free-tier managed infra.
+Curated catalog (5 careers, 15 skills, 5 resources, 3 assessment questions) · in-memory state that resets on restart (no database yet) · Gemini-dependent AI explanations with deterministic fallback · no full RAG knowledge system · no recommendation ML model.
 
 ## Out of scope (frozen)
 
@@ -57,7 +57,7 @@ RAG-based contextual knowledge → larger resource discovery → more career tem
 
 **Just rule-based?** For V1, intentionally - explicit scoring keeps adaptation deterministic and explainable; ML can come later.
 
-**Weaknesses?** Curated V1 data (77/5/8/20) · explicit scoring, not ML · JWT auth without OAuth/reset · prototype analytics. Architecture is designed to scale past each.
+**Weaknesses?** Curated V1 data (5 careers / 15 skills / 5 resources / 3 questions) · in-memory state resets on restart · explicit scoring, not ML · JWT auth without OAuth. The store is isolated in `server/store.ts`, so persistence can be added without changing routes.
 
 **Prototype or production?** Functional prototype of the adaptive loop; architecture is production-shaped, data needs scaling.
 
@@ -69,7 +69,7 @@ RAG-based contextual knowledge → larger resource discovery → more career tem
 
 **Demo?** Profile → Gap → Path → Learn → Test → Adapt → Explain. Full 5–7 min, quick 2–3 min (core loop).
 
-**Scale?** Env-aware DB (Neon), stateless JWT, static frontend, dynamic catalog later, ML on population data later.
+**Scale?** Replace the in-memory `Map`s in `server/store.ts` with a durable database; the route and generator code does not need to change. Dynamic catalog and ML ranking can follow.
 
 **One-liner?** "Continuously recalculates the learning path based on demonstrated mastery."
 
